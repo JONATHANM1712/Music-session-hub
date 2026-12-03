@@ -43,6 +43,115 @@
     defer
   ></script>
 
+  <style>
+    /* Game navigation only; existing game styles remain unchanged. */
+    body.music-game-page .game-switcher {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      padding: 8px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 14px;
+      background: rgba(23,32,43,.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-family: Rubik, Arial, sans-serif;
+    }
+    body.music-game-page .game-switcher a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    body.music-game-page .game-switcher a:hover {
+      background: rgba(255,255,255,.12);
+    }
+    body.music-game-page .game-switcher a[aria-current="page"] {
+      background: #1ed760;
+      color: #102018;
+    }
+    body.music-game-page .game-switcher a:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .game-main-content { display: contents; }
+    /* Left sidebar on desktop; compact navigation on smaller screens. */
+    @media (min-width: 1200px) {
+      body.music-game-page #game-content {
+        max-width: 1320px;
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        column-gap: 24px;
+        align-items: start;
+      }
+      body.music-game-page #game-content > .game-switcher {
+        grid-column: 1;
+        grid-row: 1;
+        top: 24px;
+        flex-direction: column;
+        align-items: stretch;
+        margin: 0;
+      }
+      body.music-game-page #game-content > .game-main-content {
+        display: block;
+        grid-column: 2;
+        min-width: 0;
+      }
+      body.music-game-page .game-switcher a {
+        flex: 0 0 auto;
+        justify-content: flex-start;
+      }
+    }
+    body.music-game-page #game-content[hidden] {
+      display: none !important;
+    }
+
+    /* Mobile navigation drawer; desktop sidebar remains unchanged. */
+    .game-menu-toggle, .game-drawer-close, .game-drawer-backdrop { display: none; }
+    @media (max-width: 1199px) {
+      body.music-game-page .game-menu-toggle,
+      body.music-game-page .game-drawer-close {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 14px; border: 1px solid rgba(255,255,255,.18);
+        border-radius: 10px; background: rgba(23,32,43,.88);
+        color: white; font: 600 14px Rubik, Arial, sans-serif; cursor: pointer;
+      }
+      body.music-game-page .game-menu-toggle { position: sticky; top: 8px; z-index: 101; margin-bottom: 12px; }
+      body.music-game-page .game-switcher {
+        position: fixed; inset: 0 auto 0 0; width: min(280px, 85vw);
+        box-sizing: border-box; height: 100dvh; margin: 0; padding: 16px;
+        border-radius: 0 16px 16px 0; z-index: 10002;
+        flex-direction: column; flex-wrap: nowrap; align-items: stretch;
+        justify-content: flex-start; overflow-y: auto;
+        background: rgba(23,32,43,.97);
+        transform: translateX(-105%); visibility: hidden;
+        transition: transform .2s ease, visibility .2s;
+      }
+      body.music-game-page .game-switcher a { flex: 0 0 auto; justify-content: flex-start; }
+      body.music-game-page .game-switcher.is-open { transform: translateX(0); visibility: visible; }
+      body.music-game-page .game-drawer-backdrop:not([hidden]) {
+        display: block; position: fixed; inset: 0; z-index: 10001;
+        background: rgba(0,0,0,.55); border: 0; padding: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body.music-game-page .game-switcher { transition: none; }
+    }
+  </style>
+
 </head>
 
 <body class="music-game-page doodle-jump-page">
@@ -52,6 +161,18 @@
        ============================================ -->
 
   <main id="game-content" hidden>
+
+    <button type="button" class="game-menu-toggle" aria-controls="game-switcher" aria-expanded="false">☰ Games</button>
+    <div class="game-drawer-backdrop" hidden aria-hidden="true"></div>
+    <nav id="game-switcher" class="game-switcher" aria-label="Switch games">
+      <button type="button" class="game-drawer-close">✕ Close menu</button>
+      <a href="../index.html#games">← Dashboard</a>
+      <a href="flappy-bird.html">🐦 Flappy Bird</a>
+      <a href="flappy-dunk.html">🏀 Flappy Dunk</a>
+      <a href="doodle-jump.html" aria-current="page">✦ Doodle Jump</a>
+    </nav>
+    <div class="game-main-content">
+
 
     <!-- Header -->
 
@@ -447,6 +568,7 @@
 
     </div>
 
+    </div>
   </main>
 
   <!-- ============================================
@@ -488,6 +610,50 @@
     id="game-script-path"
     type="application/json"
   >"doodle-jump.js"</script>
+
+
+  <script>
+    (() => {
+      const menu = document.querySelector('.game-switcher');
+      const toggle = document.querySelector('.game-menu-toggle');
+      const close = document.querySelector('.game-drawer-close');
+      const backdrop = document.querySelector('.game-drawer-backdrop');
+      const mobile = matchMedia('(max-width: 1199px)');
+      const content = document.querySelector('.game-main-content');
+      function setOpen(open, restoreFocus = true) {
+        open = open && mobile.matches;
+        menu.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        backdrop.hidden = !open;
+        content.inert = open;
+        if (open) close.focus();
+        else if (restoreFocus && mobile.matches) toggle.focus();
+      }
+      toggle.addEventListener('click', () => setOpen(true));
+      close.addEventListener('click', () => setOpen(false));
+      backdrop.addEventListener('click', () => setOpen(false));
+      mobile.addEventListener('change', () => setOpen(false, false));
+      document.addEventListener('keydown', event => {
+        if (!menu.classList.contains('is-open')) return;
+        if (event.key === 'Escape') { event.preventDefault(); setOpen(false); }
+        if (event.key === 'Tab') {
+          const items = [...menu.querySelectorAll('button, a[href]')];
+          const first = items[0], last = items[items.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      });
+    })();
+  </script>
+
+  <!-- Remember the last opened game for games/index.html. -->
+  <script>
+    try {
+      localStorage.setItem("musicSessionLastGame", "doodle-jump.html");
+    } catch (error) {
+      // Navigation still works when browser storage is unavailable.
+    }
+  </script>
 
 </body>
 </html>

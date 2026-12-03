@@ -1,17 +1,21 @@
-
 (() => {
   "use strict";
 
-  // FLAPPY DUNK
-  // Progressive scrolling + shrinking hoops.
-  // Physical X/Y rim collisions and rim-assisted baskets.
-  // No HTML or CSS changes required.
+  // ==================================================
+  // MUSIC SESSION HUB - FLAPPY DUNK
+  // RIM LOCK v4.0
+  // Persistent X/Y physical rim collision recovery.
+  // ==================================================
+
+  console.info("[Flappy Dunk] Rim Lock v4.0");
 
   const $ = selector => document.querySelector(selector);
   const canvas = $("#game");
+
   if (!canvas) return;
 
   const ctx = canvas.getContext("2d");
+
   const W = 360;
   const H = 600;
   const R = 16;
@@ -32,14 +36,24 @@
     hoopMin: 25,
     hoopShrink: 0.20,
 
-    rimRadius: 3.5,
+    rimRadius: 4.5,
+    rimScale: 1.06,
+    rimY: 1.5,
+
+    undersideNormal: 0.45,
+
+    recoveryFlapVX: 2.35,
+    recoveryDrag: 0.99,
+
+    resumeRate: 0.10,
+
     restitution: 0.42,
     friction: 0.10,
+
     horizontalDrag: 0.93,
     centerReturn: 0.012,
 
-    // Physics uses substeps to reduce tunneling.
-    substeps: 4,
+    substeps: 8,
     contactCooldown: 7
   };
 
@@ -49,14 +63,15 @@
   const random = (a, b) =>
     a + Math.random() * (b - a);
 
-  // ================================================
+  // ==================================================
   // LOCAL STORAGE
-  // ================================================
+  // ==================================================
 
   function get(key, fallback) {
     try {
-      return localStorage.getItem("msh.dunk." + key)
-        ?? fallback;
+      return localStorage.getItem(
+        "msh.dunk." + key
+      ) ?? fallback;
     } catch (_) {
       return fallback;
     }
@@ -71,9 +86,9 @@
     } catch (_) {}
   }
 
-  // ================================================
-  // IMAGES
-  // ================================================
+  // ==================================================
+  // IMAGE ASSETS
+  // ==================================================
 
   const images = {};
 
@@ -95,30 +110,40 @@
   function img(key, x, y, w, h) {
     const image = images[key];
 
-    if (!image || !image.complete ||
-        !image.naturalWidth) {
+    if (
+      !image ||
+      !image.complete ||
+      !image.naturalWidth
+    ) {
       return false;
     }
 
     ctx.drawImage(image, x, y, w, h);
+
     return true;
   }
 
-  // ================================================
-  // AUDIO
-  // ================================================
+  // ==================================================
+  // AUDIO ASSETS
+  // ==================================================
 
   const clips = {};
 
   for (const name of [
-    "flap", "pass", "bounce", "crash",
-    "x2", "x3", "x4",
+    "flap",
+    "pass",
+    "bounce",
+    "crash",
+    "x2",
+    "x3",
+    "x4",
     "BuildUp_Explosion_07",
     "newBestScore"
   ]) {
     clips[name] = new Audio(
       ROOT + "audio/" + name + ".ogg"
     );
+
     clips[name].preload = "auto";
   }
 
@@ -132,19 +157,21 @@
 
       audio.volume = clamp(
         Number($("#volume").value) / 100,
-        0, 1
+        0,
+        1
       );
 
       audio.play().catch(() => {});
     } catch (_) {}
   }
 
-  // ================================================
+  // ==================================================
   // SETTINGS
-  // ================================================
+  // ==================================================
 
   for (const id of ["ball", "background", "volume"]) {
     const el = $("#" + id);
+
     if (!el) continue;
 
     const value = get(id, el.value);
@@ -170,7 +197,8 @@
   });
 
   let best = Math.max(
-    0, Number(get("best", "0")) || 0
+    0,
+    Number(get("best", "0")) || 0
   );
 
   const recentSaved = get("recent", "");
@@ -212,11 +240,12 @@
       recent === null ? "—" : recent;
   }
 
-  // ================================================
+  // ==================================================
   // GAME STATE
-  // ================================================
+  // ==================================================
 
   let state = "ready";
+
   let ball;
   let hoops;
   let score;
@@ -232,7 +261,64 @@
   let flash = 0;
   let flashText = "";
   let particles = [];
+
   let newBestPlayed = false;
+
+  let recoveryHoop = null;
+  let worldClock = 0;
+  let worldDistance = 0;
+  let scrollFactor = 1;
+
+  let nextId = 0;
+  let deathReason = "";
+  let lastCollision = null;
+
+  const target = () =>
+    hoops.find(h => !h.passed);
+
+  const locked = () =>
+    recoveryHoop !== null;
+
+  // ==================================================
+  // DEBUG ENGINE
+  // ==================================================
+
+  window.flappyDunkDebug = () => ({
+    version: "Rim Lock v4.0",
+    state,
+
+    mode: locked()
+      ? "RIM_RECOVERY"
+      : "NORMAL",
+
+    recovery: locked(),
+
+    scrollSpeed:
+      state === "playing" && !locked()
+        ? speed() * scrollFactor
+        : 0,
+
+    scrollFactor,
+    worldDistance,
+
+    ball: { ...ball },
+
+    hoop: target()
+      ? { ...target() }
+      : null,
+
+    recoveryHoopId:
+      recoveryHoop?.id ?? null,
+
+    lastCollision,
+    score,
+    streak,
+    deathReason
+  });
+
+  // ==================================================
+  // OVERLAY
+  // ==================================================
 
   function show(title, hint, button) {
     $("#status").textContent = title;
@@ -241,6 +327,10 @@
     $("#overlay").hidden = false;
   }
 
+  // ==================================================
+  // RESET
+  // ==================================================
+
   function reset() {
     state = "ready";
 
@@ -248,10 +338,13 @@
       x: 90,
       y: 245,
       vx: 0,
-      vy: 0
+      vy: 0,
+      rotation: 0,
+      spin: 0.027
     };
 
     hoops = [];
+
     score = 0;
     passed = 0;
     streak = 0;
@@ -264,9 +357,21 @@
     flash = 0;
     flashText = "";
     particles = [];
+
     newBestPlayed = false;
 
+    recoveryHoop = null;
+
+    worldClock = 0;
+    worldDistance = 0;
+    scrollFactor = 1;
+
+    nextId = 0;
+    deathReason = "";
+    lastCollision = null;
+
     $("#score").textContent = "0";
+
     set("run", "");
 
     show(
@@ -276,9 +381,9 @@
     );
   }
 
-  // ================================================
+  // ==================================================
   // PROGRESSIVE DIFFICULTY
-  // ================================================
+  // ==================================================
 
   function difficulty() {
     return Math.max(
@@ -303,15 +408,26 @@
     );
   }
 
+  // ==================================================
+  // HOOP GENERATION
+  // ==================================================
+
   function makeHoop(x, y, index) {
-    const d = Math.max(index, difficulty());
+    const d = Math.max(
+      index,
+      difficulty()
+    );
 
     let type = "static";
 
     if (
       index >= 7 &&
       Math.random() <
-      clamp(0.16 + (d - 7) * 0.009, 0.16, 0.5)
+        clamp(
+          0.16 + (d - 7) * 0.009,
+          0.16,
+          0.5
+        )
     ) {
       type = Math.random() < 0.72
         ? "vertical"
@@ -321,45 +437,72 @@
     const tiltMax =
       d < 14 ? 0 :
       d < 26 ? 0.16 :
-      d < 44 ? 0.35 : 0.48;
+      d < 44 ? 0.35 :
+      0.48;
 
     const angle =
       tiltMax &&
       Math.random() <
-      clamp((d - 10) / 60, 0.15, 0.72)
+        clamp((d - 10) / 60, 0.15, 0.72)
         ? random(-tiltMax, tiltMax)
         : 0;
 
-    return {
-      x, y,
+    const hoop = {
+      id: nextId++,
+
+      x,
+      y,
+
       baseX: x,
       baseY: y,
+
       oldX: x,
       oldY: y,
 
       type,
       angle,
+
       width: hoopWidth(d),
 
-      amp: type === "static"
-        ? 0
-        : type === "vertical"
-          ? random(20, 35)
-          : random(17, 28),
+      amp:
+        type === "static" ? 0 :
+        type === "vertical" ? random(20, 35) :
+        random(17, 28),
 
       phase: random(0, TAU),
-      freq: random(0.018, 0.031) +
+
+      freq:
+        random(0.018, 0.031) +
         Math.min(d / 8000, 0.008),
 
       passed: false,
       touched: false,
+
       lastRimHit: -100
     };
+
+    const offset =
+      Math.sin(
+        worldClock * hoop.freq + hoop.phase
+      ) * hoop.amp;
+
+    if (type === "vertical") {
+      hoop.y += offset;
+    }
+
+    if (type === "lateral") {
+      hoop.x += offset;
+    }
+
+    hoop.oldX = hoop.x;
+    hoop.oldY = hoop.y;
+
+    return hoop;
   }
 
-  // ================================================
-  // START, FLAP, GAME OVER
-  // ================================================
+  // ==================================================
+  // START GAME
+  // ==================================================
 
   function startFromButton() {
     if (state === "paused") {
@@ -368,10 +511,14 @@
       return;
     }
 
-    if (state === "over") reset();
+    if (state === "over") {
+      reset();
+    }
+
     if (state !== "ready") return;
 
     state = "playing";
+
     $("#overlay").hidden = true;
 
     hoops = [
@@ -382,17 +529,49 @@
     bounce();
   }
 
+  // ==================================================
+  // FLAP AND RECOVERY MOVEMENT
+  // ==================================================
+
   function bounce() {
     if (state !== "playing") return;
 
     ball.vy = CFG.flap;
+
+    if (locked()) {
+      const delta =
+        recoveryHoop.x - ball.x;
+
+      const desired = clamp(
+        delta * 0.12,
+        -CFG.recoveryFlapVX,
+        CFG.recoveryFlapVX
+      );
+
+      ball.vx = clamp(
+        ball.vx * 0.25 + desired,
+        -4.5,
+        4.5
+      );
+    }
+
     sound("flap");
   }
 
-  function over() {
+  // ==================================================
+  // GAME OVER
+  // ==================================================
+
+  function over(reason = "") {
     if (state !== "playing") return;
 
     state = "over";
+
+    deathReason = reason;
+
+    recoveryHoop = null;
+    scrollFactor = 0;
+
     recent = score;
 
     set("recent", recent);
@@ -401,6 +580,11 @@
     if ($("#recent")) {
       $("#recent").textContent = recent;
     }
+
+    console.info(
+      "[Flappy Dunk] Game Over:",
+      reason
+    );
 
     sound("crash");
 
@@ -411,30 +595,45 @@
     );
   }
 
-  // ================================================
+  // ==================================================
   // PARTICLES
-  // ================================================
+  // ==================================================
 
   function puff(x, y, count, fiery = false) {
     for (let i = 0; i < count; i++) {
       const life = random(16, 33);
 
       particles.push({
-        x, y,
+        x,
+        y,
+
         vx: random(-2.8, 2.8),
         vy: random(-3.3, 1.2),
+
         life,
         max: life,
+
         size: random(2, fiery ? 8 : 5),
 
         color: fiery
-          ? ["#ff471b", "#ffae15", "#ffe95f"][i % 3]
-          : ["#ffffff", "#ffe56a", "#ffb470"][i % 3]
+          ? [
+              "#ff471b",
+              "#ffae15",
+              "#ffe95f"
+            ][i % 3]
+          : [
+              "#ffffff",
+              "#ffe56a",
+              "#ffb470"
+            ][i % 3]
       });
     }
 
     if (particles.length > 180) {
-      particles.splice(0, particles.length - 180);
+      particles.splice(
+        0,
+        particles.length - 180
+      );
     }
   }
 
@@ -446,12 +645,14 @@
       p.life--;
     }
 
-    particles = particles.filter(p => p.life > 0);
+    particles = particles.filter(
+      p => p.life > 0
+    );
   }
 
-  // ================================================
-  // COORDINATE TRANSFORMS
-  // ================================================
+  // ==================================================
+  // LOCAL AND WORLD COORDINATES
+  // ==================================================
 
   function local(x, y, hoop) {
     const dx = x - hoop.x;
@@ -476,120 +677,338 @@
     };
   }
 
-  // ================================================
-  // PHYSICAL RIM COLLISIONS
-  // ================================================
+  // ==================================================
+  // EXACT LEFT AND RIGHT RIM POSITIONS
+  // ==================================================
 
-  function rimAt(hoop, side, fraction = 1) {
-    const hx =
-      hoop.oldX + (hoop.x - hoop.oldX) * fraction;
-
-    const hy =
-      hoop.oldY + (hoop.y - hoop.oldY) * fraction;
+  function rimAt(hoop, side, previous = false) {
+    const h = previous
+      ? {
+          x: hoop.oldX,
+          y: hoop.oldY,
+          angle: hoop.angle
+        }
+      : hoop;
 
     return world(
-      side * hoop.width,
-      0,
-      { x: hx, y: hy, angle: hoop.angle }
+      side * hoop.width * CFG.rimScale,
+      CFG.rimY,
+      h
     );
   }
 
-  function collideRim(hoop, fraction, dt) {
-    if (hoop.passed) return false;
+  // ==================================================
+  // SWEPT CIRCLE COLLISION
+  // ==================================================
 
-    const radius = R + CFG.rimRadius;
-    let collided = false;
+  function impactTime(x, y, dx, dy, radius) {
+    const c =
+      x * x +
+      y * y -
+      radius * radius;
 
-    // Both endpoints are physical collision bodies.
-    for (const side of [-1, 1]) {
-      const rim = rimAt(hoop, side, fraction);
+    if (c <= 0) return 0;
 
-      const dx = ball.x - rim.x;
-      const dy = ball.y - rim.y;
+    const a = dx * dx + dy * dy;
 
-      const dist = Math.hypot(dx, dy);
+    if (a < 1e-10) return null;
 
-      if (dist >= radius) continue;
+    const b = 2 * (x * dx + y * dy);
 
-      let nx, ny;
+    if (b >= 0) return null;
 
-      if (dist > 0.00001) {
-        nx = dx / dist;
-        ny = dy / dist;
-      } else {
-        nx = 0;
-        ny = -1;
-      }
+    const disc = b * b - 4 * a * c;
 
-      // Move the ball out of the rim.
-      const penetration = radius - dist;
+    if (disc < 0) return null;
 
-      ball.x += nx * (penetration + 0.02);
-      ball.y += ny * (penetration + 0.02);
+    const t =
+      (-b - Math.sqrt(disc)) / (2 * a);
 
-      // Moving hoop velocity per simulation frame.
-      const rimVX = hoop.x - hoop.oldX;
-      const rimVY = hoop.y - hoop.oldY;
-
-      const relativeVX = ball.vx - rimVX;
-      const relativeVY = ball.vy - rimVY;
-
-      const normalSpeed =
-        relativeVX * nx + relativeVY * ny;
-
-      if (normalSpeed < 0) {
-        // Normal impulse plus tangential friction.
-        const tangentX =
-          relativeVX - normalSpeed * nx;
-
-        const tangentY =
-          relativeVY - normalSpeed * ny;
-
-        const rebound =
-          -normalSpeed * CFG.restitution;
-
-        ball.vx =
-          rimVX +
-          tangentX * (1 - CFG.friction) +
-          rebound * nx;
-
-        ball.vy =
-          rimVY +
-          tangentY * (1 - CFG.friction) +
-          rebound * ny;
-
-        ball.vx = clamp(ball.vx, -4.5, 4.5);
-        ball.vy = clamp(ball.vy, -7.5, 7.5);
-      }
-
-      hoop.touched = true;
-      collided = true;
-
-      if (
-        frame - hoop.lastRimHit >
-        CFG.contactCooldown
-      ) {
-        sound("bounce");
-        puff(rim.x, rim.y, 5);
-        hoop.lastRimHit = frame;
-      }
-    }
-
-    return collided;
+    return t >= 0 && t <= 1
+      ? t
+      : null;
   }
 
-  // ================================================
+  // ==================================================
+  // RIM LOCK v4.0
+  // ==================================================
+
+  function engageRimLock(hoop, side) {
+    const wasLocked = locked();
+
+    hoop.touched = true;
+
+    recoveryHoop = hoop;
+
+    // Absolutely no automatic world scrolling.
+    scrollFactor = 0;
+
+    // A rim-assisted basket is no longer a swish.
+    streak = 0;
+
+    if (!wasLocked) {
+      console.info(
+        "[Flappy Dunk] RIM LOCK:",
+        side === -1 ? "LEFT" : "RIGHT"
+      );
+    }
+  }
+
+  function releaseRimLock() {
+    if (!locked()) return;
+
+    recoveryHoop = null;
+
+    // Gradually restore normal scrolling.
+    scrollFactor = 0;
+
+    console.info(
+      "[Flappy Dunk] RIM LOCK RELEASED"
+    );
+  }
+
+  // ==================================================
+  // PHYSICAL RIM COLLISIONS
+  // ==================================================
+
+  function collideRim(hoop, ox, oy, dt) {
+    const radius = R + CFG.rimRadius;
+
+    const hits = [];
+
+    for (const side of [-1, 1]) {
+      const old = rimAt(hoop, side, true);
+      const rim = rimAt(hoop, side);
+
+      const x = ox - old.x;
+      const y = oy - old.y;
+
+      const dx = ball.x - rim.x - x;
+      const dy = ball.y - rim.y - y;
+
+      const t = impactTime(
+        x,
+        y,
+        dx,
+        dy,
+        radius
+      );
+
+      if (t === null) continue;
+
+      const ix = x + dx * t;
+      const iy = y + dy * t;
+
+      const len = Math.hypot(ix, iy);
+
+      const nx =
+        len > 1e-8 ? ix / len : 0;
+
+      const ny =
+        len > 1e-8 ? iy / len : -1;
+
+      const rvx = (rim.x - old.x) / dt;
+      const rvy = (rim.y - old.y) / dt;
+
+      const vn =
+        (ball.vx - rvx) * nx +
+        (ball.vy - rvy) * ny;
+
+      if (
+        t === 0 &&
+        vn >= 0 &&
+        Math.hypot(
+          ball.x - rim.x,
+          ball.y - rim.y
+        ) >= radius
+      ) {
+        continue;
+      }
+
+      hits.push({
+        side,
+        rim,
+        t,
+        nx,
+        ny,
+        rvx,
+        rvy,
+        vn
+      });
+    }
+
+    if (!hits.length) return false;
+
+    hits.sort((a, b) => a.t - b.t);
+
+    const hit = hits[0];
+
+    const {
+      side,
+      rim,
+      nx,
+      ny,
+      rvx,
+      rvy,
+      vn
+    } = hit;
+
+    const normalY =
+      -nx * Math.sin(hoop.angle) +
+       ny * Math.cos(hoop.angle);
+
+    lastCollision = {
+      side: side === -1 ? "left" : "right",
+      x: rim.x,
+      y: rim.y,
+      normalX: nx,
+      normalY,
+      frame
+    };
+
+    // ----------------------------------------------
+    // UNDERSIDE CONTACT = GAME OVER
+    // ----------------------------------------------
+
+    if (normalY > CFG.undersideNormal) {
+      over("underside rim contact");
+      return true;
+    }
+
+    // ----------------------------------------------
+    // UPPER OR SIDE CONTACT = RIM LOCK
+    // ----------------------------------------------
+
+    engageRimLock(hoop, side);
+
+    // Correct penetration using the actual X/Y
+    // collision normal.
+
+    ball.x = rim.x + nx * (radius + 0.02);
+    ball.y = rim.y + ny * (radius + 0.02);
+
+    // Physical collision impulse.
+
+    if (vn < 0) {
+      const tx = -ny;
+      const ty = nx;
+
+      const restitution =
+        Math.abs(vn) < 0.6
+          ? 0
+          : CFG.restitution;
+
+      const impulse =
+        -(1 + restitution) * vn;
+
+      const slip =
+        (ball.vx - rvx) * tx +
+        (ball.vy - rvy) * ty -
+        ball.spin * R;
+
+      const friction = clamp(
+        -slip / 3,
+        -CFG.friction * impulse,
+        CFG.friction * impulse
+      );
+
+      ball.vx = clamp(
+        ball.vx +
+          impulse * nx +
+          friction * tx,
+        -4.5,
+        4.5
+      );
+
+      ball.vy = clamp(
+        ball.vy +
+          impulse * ny +
+          friction * ty,
+        -7.5,
+        CFG.maxFall
+      );
+
+      ball.spin = clamp(
+        ball.spin - 2 * friction / R,
+        -0.35,
+        0.35
+      );
+    }
+
+    if (
+      frame - hoop.lastRimHit >
+        CFG.contactCooldown &&
+      vn < -0.35
+    ) {
+      sound("bounce");
+
+      puff(rim.x, rim.y, 5);
+
+      hoop.lastRimHit = frame;
+    }
+
+    return true;
+  }
+
+  // ==================================================
+  // HOOP PLANE CROSSING
+  // ==================================================
+
+  function crossing(hoop, ox, oy, x, y) {
+    const a = local(
+      ox,
+      oy,
+      {
+        x: hoop.oldX,
+        y: hoop.oldY,
+        angle: hoop.angle
+      }
+    );
+
+    const b = local(x, y, hoop);
+
+    a.y -= CFG.rimY;
+    b.y -= CFG.rimY;
+
+    const dy = b.y - a.y;
+
+    if (Math.abs(dy) < 1e-9) {
+      return null;
+    }
+
+    const t = -a.y / dy;
+
+    if (t < 0 || t > 1) {
+      return null;
+    }
+
+    return {
+      x: a.x + (b.x - a.x) * t,
+      dy,
+      t
+    };
+  }
+
+  // ==================================================
   // SCORING
-  // ================================================
+  // ==================================================
 
   function passedHoop(hoop, clean) {
+    if (hoop.passed) return;
+
     hoop.passed = true;
+
+    if (recoveryHoop === hoop) {
+      releaseRimLock();
+    }
+
     passed++;
 
     if (clean) {
       streak++;
 
       const multiplier = streak + 1;
+
       score += multiplier;
 
       flashText = `SWISH x${multiplier}!`;
@@ -597,7 +1016,8 @@
 
       sound(
         multiplier === 2 ? "x2" :
-        multiplier === 3 ? "x3" : "x4"
+        multiplier === 3 ? "x3" :
+        "x4"
       );
 
       if (multiplier >= 5) {
@@ -605,18 +1025,25 @@
           sound("BuildUp_Explosion_07");
         }
 
-        puff(hoop.x, hoop.y, 22, true);
+        puff(
+          hoop.x,
+          hoop.y,
+          22,
+          true
+        );
       } else {
         puff(hoop.x, hoop.y, 11);
       }
     } else {
       streak = 0;
+
       score++;
 
       flashText = "+1";
       flash = 30;
 
       puff(hoop.x, hoop.y, 6);
+
       sound("pass");
     }
 
@@ -624,7 +1051,9 @@
 
     if (score > best) {
       best = score;
+
       set("best", best);
+
       $("#best").textContent = best;
 
       if (!newBestPlayed && score > 5) {
@@ -634,219 +1063,318 @@
     }
   }
 
-  function checkBasket(
-    hoop,
-    oldBallX,
-    oldBallY,
-    oldFraction,
-    newFraction
-  ) {
+  function checkBasket(hoop, ox, oy) {
     if (hoop.passed) return;
 
-    const oldHoop = {
-      x: hoop.oldX +
-        (hoop.x - hoop.oldX) * oldFraction,
-      y: hoop.oldY +
-        (hoop.y - hoop.oldY) * oldFraction,
-      angle: hoop.angle
-    };
-
-    const newHoop = {
-      x: hoop.oldX +
-        (hoop.x - hoop.oldX) * newFraction,
-      y: hoop.oldY +
-        (hoop.y - hoop.oldY) * newFraction,
-      angle: hoop.angle
-    };
-
-    const previous = local(
-      oldBallX, oldBallY, oldHoop
+    const c = crossing(
+      hoop,
+      ox,
+      oy,
+      ball.x,
+      ball.y
     );
 
-    const current = local(
-      ball.x, ball.y, newHoop
-    );
+    if (!c || c.dy <= 0) return;
 
-    const dy = current.y - previous.y;
-
-    // Only downward entry counts.
-    if (
-      previous.y > 0 ||
-      current.y < 0 ||
-      dy <= 0
-    ) return;
-
-    const t = clamp(
-      -previous.y / dy, 0, 1
-    );
-
-    const crossingX =
-      previous.x +
-      (current.x - previous.x) * t;
-
-    // The ball's center must cross within
-    // the opening between the two rim bodies.
     const clearance =
-      hoop.width - R - CFG.rimRadius;
+      hoop.width * CFG.rimScale -
+      R -
+      CFG.rimRadius;
 
-    if (Math.abs(crossingX) > clearance) {
+    if (Math.abs(c.x) > clearance) {
       return;
     }
 
-    const clean =
-      !hoop.touched &&
-      Math.abs(crossingX) <
-        Math.max(1, clearance - 2);
-
-    passedHoop(hoop, clean);
+    passedHoop(
+      hoop,
+      !hoop.touched
+    );
   }
 
-  // ================================================
-  // MAIN UPDATE
-  // ================================================
+  // ==================================================
+  // WORLD SCROLLING
+  // ==================================================
+
+  function moveWorld(dt) {
+    const factor = locked()
+      ? 0
+      : scrollFactor;
+
+    const distance =
+      speed() * factor * dt;
+
+    worldDistance += distance;
+
+    meters += distance / 7.5;
+
+    worldClock += factor * dt;
+
+    for (const hoop of hoops) {
+      hoop.oldX = hoop.x;
+      hoop.oldY = hoop.y;
+
+      // --------------------------------------------
+      // During recovery ALL hoops remain stationary.
+      // --------------------------------------------
+
+      if (factor === 0) continue;
+
+      hoop.baseX -= distance;
+
+      const wave =
+        Math.sin(
+          worldClock * hoop.freq +
+          hoop.phase
+        ) * hoop.amp;
+
+      hoop.x =
+        hoop.baseX +
+        (hoop.type === "lateral" ? wave : 0);
+
+      hoop.y =
+        hoop.baseY +
+        (hoop.type === "vertical" ? wave : 0);
+    }
+  }
+
+  // ==================================================
+  // PLAYFIELD BOUNDARIES
+  // ==================================================
+
+  function boundaries() {
+    if (ball.y <= R) {
+      over("ceiling contact");
+      return true;
+    }
+
+    if (ball.y >= H - R - 12) {
+      over("floor contact");
+      return true;
+    }
+
+    if (
+      ball.x <= -R ||
+      ball.x >= W + R
+    ) {
+      over("outside playfield");
+      return true;
+    }
+
+    return false;
+  }
+
+  // ==================================================
+  // PHYSICS ENGINE
+  // ==================================================
 
   function tick() {
     frame++;
 
     if (flash > 0) flash--;
+
     updateParticles();
 
-    const movementSpeed = speed();
-
-    meters += movementSpeed / 7.5;
-
-    // Move hoops first.
-    for (const hoop of hoops) {
-      hoop.oldX = hoop.x;
-      hoop.oldY = hoop.y;
-
-      hoop.baseX -= movementSpeed;
-
-      const oscillation =
-        Math.sin(
-          frame * hoop.freq + hoop.phase
-        ) * hoop.amp;
-
-      hoop.x =
-        hoop.baseX +
-        (hoop.type === "lateral"
-          ? oscillation : 0);
-
-      hoop.y =
-        hoop.baseY +
-        (hoop.type === "vertical"
-          ? oscillation : 0);
-    }
-
-    // Substep physics.
     const dt = 1 / CFG.substeps;
 
-    for (let step = 0; step < CFG.substeps; step++) {
-      const oldBallX = ball.x;
-      const oldBallY = ball.y;
+    for (let i = 0; i < CFG.substeps; i++) {
 
-      const oldFraction = step * dt;
-      const newFraction = (step + 1) * dt;
+      // Restore scrolling only after recovery ends.
+
+      if (!locked()) {
+        scrollFactor = Math.min(
+          1,
+          scrollFactor +
+            CFG.resumeRate * dt
+        );
+      }
+
+      const ox = ball.x;
+      const oy = ball.y;
+
+      moveWorld(dt);
+
+      // Gravity remains active during rim recovery.
 
       ball.vy = Math.min(
-        ball.vy + CFG.gravity * dt,
-        CFG.maxFall
+        CFG.maxFall,
+        ball.vy + CFG.gravity * dt
       );
+
+      ball.vx *= Math.pow(
+        locked()
+          ? CFG.recoveryDrag
+          : CFG.horizontalDrag,
+        dt
+      );
+
+      // No automatic horizontal centering
+      // while the ball is recovering.
+
+      if (!locked()) {
+        ball.vx +=
+          (90 - ball.x) *
+          CFG.centerReturn *
+          dt;
+      }
 
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
 
-      ball.vx *= Math.pow(
-        CFG.horizontalDrag, dt
+      ball.spin *= Math.pow(0.985, dt);
+
+      if (!locked()) {
+        ball.spin +=
+          (0.027 - ball.spin) *
+          0.025 *
+          dt;
+      }
+
+      ball.rotation += ball.spin * dt;
+
+      if (boundaries()) return;
+
+      const hoop = target();
+
+      if (!hoop) continue;
+
+      // --------------------------------------------
+      // REVERSE ENTRY = GAME OVER
+      // --------------------------------------------
+
+      const c = crossing(
+        hoop,
+        ox,
+        oy,
+        ball.x,
+        ball.y
       );
 
-      ball.vx +=
-        (90 - ball.x) * CFG.centerReturn * dt;
-
-      // Resolve rim contact at the ball's new
-      // position before checking entry.
-      for (const hoop of hoops) {
-        if (hoop.passed) continue;
-
-        collideRim(
-          hoop,
-          newFraction,
-          dt
-        );
+      if (
+        c &&
+        c.dy < 0 &&
+        Math.abs(c.x) <=
+          hoop.width * CFG.rimScale
+      ) {
+        over("reverse hoop entry");
+        return;
       }
 
-      // A rim-assisted ball can still score.
-      for (const hoop of hoops) {
-        if (hoop.passed) continue;
+      // --------------------------------------------
+      // LEFT / RIGHT RIM PHYSICS
+      // --------------------------------------------
 
-        checkBasket(
-          hoop,
-          oldBallX,
-          oldBallY,
-          oldFraction,
-          newFraction
-        );
-      }
+      const hit = collideRim(
+        hoop,
+        ox,
+        oy,
+        dt
+      );
 
       if (
-        ball.y > H - R - 12 ||
-        ball.y < R ||
-        ball.x < -R ||
-        ball.x > W + R
+        state !== "playing" ||
+        boundaries()
       ) {
-        over();
         return;
+      }
+
+      // Collision correction must not
+      // accidentally generate a score.
+
+      if (!hit) {
+        checkBasket(hoop, ox, oy);
+      }
+
+      // --------------------------------------------
+      // MISSED HOOP
+      // --------------------------------------------
+
+      if (!hoop.passed) {
+        const right =
+          Math.max(
+            rimAt(hoop, -1).x,
+            rimAt(hoop, 1).x
+          ) + CFG.rimRadius;
+
+        const pos = local(
+          ball.x,
+          ball.y,
+          hoop
+        );
+
+        if (
+          ball.x - R > right + 4 &&
+          (
+            !locked() ||
+            pos.y >= CFG.rimY
+          )
+        ) {
+          over("missed hoop");
+          return;
+        }
       }
     }
 
-    // Detect missed hoops.
-    for (const hoop of hoops) {
-      if (hoop.passed) continue;
+    // Remove hoops only after they leave the screen.
 
-      if (
-        hoop.baseX + hoop.amp +
-        hoop.width + R < ball.x
-      ) {
-        over();
-        return;
-      }
-    }
-
-    // Remove only when completely offscreen.
     hoops = hoops.filter(
-      hoop => hoop.baseX + hoop.width > -60
+      hoop =>
+        !hoop.passed ||
+        hoop.baseX + hoop.width > -60
     );
 
-    // Generate more hoops.
+    // Flaming ball effect for Swish x5 and above.
+
     if (
-      hoops.length &&
-      hoops[hoops.length - 1].baseX < W - 135
+      streak >= 4 &&
+      frame % 3 === 0
     ) {
-      const previous = hoops[hoops.length - 1];
+      puff(
+        ball.x - 10,
+        ball.y,
+        2,
+        true
+      );
+    }
+
+    // Generate more hoops.
+
+    if (
+      !locked() &&
+      hoops.length &&
+      hoops[hoops.length - 1].baseX <
+        W - 135
+    ) {
+      const previous =
+        hoops[hoops.length - 1];
 
       const gap = clamp(
         252 - difficulty() * 0.35,
-        214, 252
+        214,
+        252
       );
 
       const y = clamp(
         previous.baseY + random(-95, 95),
-        205, 385
+        205,
+        385
       );
 
       hoops.push(
         makeHoop(
           previous.baseX + gap,
           y,
-          passed + hoops.length
+          nextId
         )
       );
     }
 
-    // Safety: always keep upcoming hoops.
     if (hoops.length === 0) {
       hoops.push(
-        makeHoop(W + 80, 300, passed)
+        makeHoop(
+          W + 80,
+          300,
+          nextId
+        )
       );
     }
 
@@ -856,150 +1384,227 @@
     ) {
       lastSaved = frame;
 
-      set("run", JSON.stringify({
-        ball, hoops,
-        score, passed,
-        streak, meters, frame
-      }));
+      saveRun();
     }
   }
 
-  // ================================================
+  // ==================================================
   // DRAW BALL
-  // ================================================
+  // ==================================================
 
   function drawBall() {
     if (streak >= 4) {
       for (let i = 0; i < 6; i++) {
         const angle =
-          frame * 0.11 + i * TAU / 6;
+          frame * 0.11 +
+          i * TAU / 6;
 
         const x =
-          ball.x - 8 + Math.cos(angle) * 8;
+          ball.x - 8 +
+          Math.cos(angle) * 8;
 
         const y =
-          ball.y + Math.sin(angle) * 13;
+          ball.y +
+          Math.sin(angle) * 13;
 
         ctx.fillStyle =
-          i % 2 ? "#ff7a17a8" : "#ffe852ac";
+          i % 2
+            ? "#ff7a17a8"
+            : "#ffe852ac";
 
         ctx.beginPath();
 
         ctx.ellipse(
-          x - 13, y,
+          x - 13,
+          y,
           9 + (i % 3) * 3,
-          5, angle, 0, TAU
+          5,
+          angle,
+          0,
+          TAU
         );
 
         ctx.fill();
       }
-
-      if (frame % 3 === 0) {
-        puff(ball.x - 10, ball.y, 2, true);
-      }
     }
 
-    const flap = Math.sin(frame * 0.35) * 5;
+    const flap =
+      Math.sin(frame * 0.35) * 5;
 
     ctx.save();
+
     ctx.translate(ball.x, ball.y);
 
+    // Left wing.
+
     if (!img(
-      "wing", -31,
+      "wing",
+      -31,
       -13 + flap / 2,
-      23, 25
+      23,
+      25
     )) {
       ctx.fillStyle = "white";
       ctx.fillRect(-26, -7, 15, 11);
     }
 
+    // Right wing.
+
     ctx.save();
+
     ctx.scale(-1, 1);
 
     img(
-      "wing", -31,
+      "wing",
+      -31,
       -13 + flap / 2,
-      23, 25
+      23,
+      25
     );
 
     ctx.restore();
 
-    ctx.rotate(frame * 0.027);
+    // Ball rotation.
+
+    ctx.rotate(ball.rotation);
 
     if (!img(
       $("#ball").value,
-      -R, -R, R * 2, R * 2
+      -R,
+      -R,
+      R * 2,
+      R * 2
     )) {
       ctx.fillStyle = "#f18a2d";
+
       ctx.beginPath();
-      ctx.arc(0, 0, R, 0, TAU);
+
+      ctx.arc(
+        0,
+        0,
+        R,
+        0,
+        TAU
+      );
+
       ctx.fill();
 
       ctx.strokeStyle = "#332521";
       ctx.lineWidth = 2;
+
       ctx.stroke();
     }
 
     ctx.restore();
   }
 
-  // ================================================
+  // ==================================================
   // DRAW HOOPS
-  // ================================================
+  // ==================================================
 
   function drawHoop(hoop, foreground) {
-    // Keep hoops visible until fully offscreen.
-    if (hoop.x + hoop.width < -60) return;
+    if (
+      hoop.x + hoop.width < -60
+    ) {
+      return;
+    }
 
     ctx.save();
 
-    ctx.translate(hoop.x, hoop.y);
+    ctx.translate(
+      hoop.x,
+      hoop.y
+    );
+
     ctx.rotate(hoop.angle);
 
-    // Scale hoop artwork with physical width.
-    ctx.scale(hoop.width / 42, 1);
+    ctx.scale(
+      hoop.width / 42,
+      1
+    );
 
     if (!foreground) {
+
+      // Net.
+
       ctx.strokeStyle = "#ffffffb8";
       ctx.lineWidth = 2;
 
       for (let i = -3; i <= 3; i++) {
         ctx.beginPath();
-        ctx.moveTo(i * 10, 6);
-        ctx.lineTo(i * 7, 31);
+
+        ctx.moveTo(
+          i * 10,
+          6
+        );
+
+        ctx.lineTo(
+          i * 7,
+          31
+        );
+
         ctx.stroke();
       }
 
       ctx.beginPath();
+
       ctx.moveTo(-23, 31);
       ctx.lineTo(23, 31);
+
       ctx.stroke();
 
+      // Back rim.
+
       if (!img(
-        "back", -48, -20, 96, 45
+        "back",
+        -48,
+        -20,
+        96,
+        45
       )) {
         ctx.strokeStyle = "#b82124";
         ctx.lineWidth = 6;
 
         ctx.beginPath();
+
         ctx.ellipse(
-          0, 0, 42, 11,
-          0, Math.PI, TAU
+          0,
+          0,
+          42,
+          11,
+          0,
+          Math.PI,
+          TAU
         );
+
         ctx.stroke();
       }
     } else {
+
+      // Front rim.
+
       if (!img(
-        "front", -48, -20, 96, 45
+        "front",
+        -48,
+        -20,
+        96,
+        45
       )) {
         ctx.strokeStyle = "#f74743";
         ctx.lineWidth = 7;
 
         ctx.beginPath();
+
         ctx.ellipse(
-          0, 0, 42, 11,
-          0, 0, Math.PI
+          0,
+          0,
+          42,
+          11,
+          0,
+          0,
+          Math.PI
         );
+
         ctx.stroke();
       }
     }
@@ -1007,16 +1612,31 @@
     ctx.restore();
   }
 
-  // ================================================
+  // ==================================================
   // DRAW GAME
-  // ================================================
+  // ==================================================
 
   function draw() {
     const palettes = {
-      sky: ["#7cd7f5", "#d4f5ff"],
-      sunset: ["#e98a93", "#ffcf8a"],
-      night: ["#182747", "#56618b"],
-      mint: ["#9ce5bd", "#dcffdc"]
+      sky: [
+        "#7cd7f5",
+        "#d4f5ff"
+      ],
+
+      sunset: [
+        "#e98a93",
+        "#ffcf8a"
+      ],
+
+      night: [
+        "#182747",
+        "#56618b"
+      ],
+
+      mint: [
+        "#9ce5bd",
+        "#dcffdc"
+      ]
     };
 
     const [top, bottom] =
@@ -1024,22 +1644,43 @@
       palettes.sky;
 
     const gradient =
-      ctx.createLinearGradient(0, 0, 0, H);
+      ctx.createLinearGradient(
+        0,
+        0,
+        0,
+        H
+      );
 
     gradient.addColorStop(0, top);
     gradient.addColorStop(1, bottom);
 
     ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, W, H);
 
-    // Background circles.
+    ctx.fillRect(
+      0,
+      0,
+      W,
+      H
+    );
+
+    // ----------------------------------------------
+    // Background movement uses worldDistance.
+    // Therefore it also freezes during rim lock.
+    // ----------------------------------------------
+
     ctx.fillStyle = "#ffffff2b";
 
     for (let i = 0; i < 7; i++) {
       let x =
-        (i * 105 - frame * 0.18) % 480;
+        (
+          i * 105 -
+          worldDistance *
+          (0.18 / CFG.scrollStart)
+        ) % 480;
 
-      if (x < -40) x += 480;
+      if (x < -40) {
+        x += 480;
+      }
 
       ctx.beginPath();
 
@@ -1047,23 +1688,30 @@
         x,
         85 + (i * 77) % 430,
         22 + (i % 3) * 8,
-        0, TAU
+        0,
+        TAU
       );
 
       ctx.fill();
     }
 
     // Moving hoop guides.
+
     for (const hoop of hoops) {
       if (
         hoop.type === "static" ||
         hoop.passed
-      ) continue;
+      ) {
+        continue;
+      }
 
       ctx.save();
+
       ctx.strokeStyle = "#ffffff70";
       ctx.lineWidth = 2;
+
       ctx.setLineDash([5, 7]);
+
       ctx.beginPath();
 
       if (hoop.type === "vertical") {
@@ -1089,55 +1737,77 @@
       }
 
       ctx.stroke();
+
       ctx.restore();
     }
 
     // Back hoops.
+
     for (const hoop of hoops) {
       drawHoop(hoop, false);
     }
 
     // Particles.
+
     for (const p of particles) {
       ctx.globalAlpha = clamp(
-        p.life / p.max, 0, 1
+        p.life / p.max,
+        0,
+        1
       );
 
       ctx.fillStyle = p.color;
 
       ctx.beginPath();
+
       ctx.arc(
-        p.x, p.y, p.size,
-        0, TAU
+        p.x,
+        p.y,
+        p.size,
+        0,
+        TAU
       );
+
       ctx.fill();
     }
 
     ctx.globalAlpha = 1;
 
     // Ball.
+
     drawBall();
 
     // Front hoops.
+
     for (const hoop of hoops) {
       drawHoop(hoop, true);
     }
 
     // Score.
+
     ctx.textAlign = "center";
+
     ctx.font =
       "bold 40px Rubik, Arial, sans-serif";
 
     ctx.strokeStyle = "#17273c";
     ctx.lineWidth = 5;
+
     ctx.strokeText(
-      String(score), W / 2, 60
+      String(score),
+      W / 2,
+      60
     );
 
     ctx.fillStyle = "white";
+
     ctx.fillText(
-      String(score), W / 2, 60
+      String(score),
+      W / 2,
+      60
     );
+
+    // Swish text.
 
     if (flash > 0) {
       ctx.globalAlpha =
@@ -1150,104 +1820,201 @@
       ctx.lineWidth = 5;
 
       ctx.strokeText(
-        flashText, W / 2, 110
+        flashText,
+        W / 2,
+        110
       );
 
       ctx.fillStyle =
-        streak >= 4 ? "#ff6b18" : "#ffe15b";
+        streak >= 4
+          ? "#ff6b18"
+          : "#ffe15b";
 
       ctx.fillText(
-        flashText, W / 2, 110
+        flashText,
+        W / 2,
+        110
       );
 
       ctx.globalAlpha = 1;
     }
 
     // Floor.
+
     ctx.fillStyle = "#d54b55";
-    ctx.fillRect(0, H - 12, W, 12);
+
+    ctx.fillRect(
+      0,
+      H - 12,
+      W,
+      12
+    );
   }
 
-  // ================================================
+  // ==================================================
   // ANIMATION LOOP
-  // ================================================
+  // ==================================================
 
   function loop(time) {
-    if (!last) last = time;
+    if (!last) {
+      last = time;
+    }
 
     accumulator += Math.min(
-      50, time - last
+      50,
+      time - last
     );
 
     last = time;
 
     while (accumulator >= STEP) {
+      accumulator -= STEP;
+
       if (state === "playing") {
         tick();
-      } else {
+      } else if (state !== "paused") {
         frame++;
+
         updateParticles();
       }
-
-      accumulator -= STEP;
     }
 
     draw();
+
     requestAnimationFrame(loop);
   }
 
-  // ================================================
+  // ==================================================
   // CONTROLS
-  // ================================================
+  // ==================================================
 
-  $("#start").addEventListener("click", e => {
-    e.stopPropagation();
-    startFromButton();
-  });
+  $("#start").addEventListener(
+    "click",
+    e => {
+      e.stopPropagation();
 
-  canvas.addEventListener("pointerdown", e => {
-    e.preventDefault();
-
-    if (state === "playing") {
-      bounce();
+      startFromButton();
     }
-  });
+  );
 
-  window.addEventListener("keydown", e => {
-    if (
-      e.code !== "Space" &&
-      e.code !== "ArrowUp"
-    ) return;
+  canvas.addEventListener(
+    "pointerdown",
+    e => {
+      e.preventDefault();
 
-    const tag =
-      document.activeElement?.tagName || "";
-
-    if (
-      ["INPUT", "SELECT", "TEXTAREA"].includes(tag)
-    ) return;
-
-    if (state !== "playing") {
-      if (e.code === "Space") {
-        e.preventDefault();
+      if (state === "playing") {
+        bounce();
       }
+    }
+  );
+
+  window.addEventListener(
+    "keydown",
+    e => {
+      if (
+        e.code !== "Space" &&
+        e.code !== "ArrowUp"
+      ) {
+        return;
+      }
+
+      const tag =
+        document.activeElement?.tagName || "";
+
+      if (
+        [
+          "INPUT",
+          "SELECT",
+          "TEXTAREA",
+          "A"
+        ].includes(tag) ||
+        (
+          tag === "BUTTON" &&
+          document.activeElement !== $("#start")
+        )
+      ) {
+        return;
+      }
+
+      if (state !== "playing") {
+        if (e.code === "Space") {
+          e.preventDefault();
+        }
+
+        return;
+      }
+
+      if (e.repeat) return;
+
+      e.preventDefault();
+
+      bounce();
+    },
+    true
+  );
+
+  $("#restart").addEventListener(
+    "click",
+    reset
+  );
+
+  // ==================================================
+  // SAVE CURRENT RUN
+  // ==================================================
+
+  function saveRun() {
+    if (
+      state !== "playing" &&
+      state !== "paused"
+    ) {
       return;
     }
 
-    if (e.repeat) return;
+    set(
+      "run",
+      JSON.stringify({
+        version: "4.0",
 
-    e.preventDefault();
-    bounce();
-  }, true);
+        ball,
+        hoops,
 
-  $("#restart").addEventListener(
-    "click", reset
+        score,
+        passed,
+        streak,
+        meters,
+        frame,
+
+        worldClock,
+        worldDistance,
+        scrollFactor,
+        nextId,
+
+        recoveryId:
+          recoveryHoop?.id ?? null
+      })
+    );
+  }
+
+  window.addEventListener(
+    "pagehide",
+    saveRun
   );
 
-  // ================================================
-  // RESTORE SAVED RUN
-  // ================================================
+  document.addEventListener(
+    "visibilitychange",
+    () => {
+      if (document.hidden) {
+        saveRun();
+      }
+    }
+  );
 
-  const previousRun = get("run", "null");
+  // ==================================================
+  // RESTORE SAVED GAME
+  // ==================================================
+
+  const previousRun =
+    get("run", "null");
 
   reset();
 
@@ -1263,64 +2030,126 @@
       ball = {
         x: 90,
         y: 245,
+
         vx: 0,
         vy: 0,
+
+        rotation: 0,
+        spin: 0.027,
+
         ...saved.ball
       };
 
-      hoops = saved.hoops.map(hoop => ({
-        ...hoop,
+      hoops = saved.hoops.map(
+        (hoop, i) => ({
+          ...hoop,
 
-        baseX: hoop.baseX ?? hoop.x,
-        baseY: hoop.baseY ?? hoop.y,
+          id: hoop.id ?? i,
 
-        oldX: hoop.x,
-        oldY: hoop.y,
+          baseX:
+            hoop.baseX ?? hoop.x,
 
-        type: hoop.type || "static",
-        angle: hoop.angle || 0,
+          baseY:
+            hoop.baseY ?? hoop.y,
 
-        width: clamp(
-          Number(hoop.width) || CFG.hoopStart,
-          CFG.hoopMin,
-          CFG.hoopStart
-        ),
+          oldX: hoop.x,
+          oldY: hoop.y,
 
-        amp: hoop.amp || 0,
-        phase: hoop.phase || 0,
-        freq: hoop.freq || 0.024,
+          type:
+            hoop.type || "static",
 
-        passed: Boolean(hoop.passed),
-        touched: Boolean(hoop.touched),
-        lastRimHit: -100
-      }));
+          angle:
+            hoop.angle || 0,
+
+          width: clamp(
+            Number(hoop.width) ||
+              CFG.hoopStart,
+            CFG.hoopMin,
+            CFG.hoopStart
+          ),
+
+          amp: hoop.amp || 0,
+          phase: hoop.phase || 0,
+          freq: hoop.freq || 0.024,
+
+          passed:
+            Boolean(hoop.passed),
+
+          touched:
+            Boolean(hoop.touched),
+
+          lastRimHit: -100
+        })
+      );
 
       score = Math.max(
-        0, Number(saved.score) || 0
+        0,
+        Number(saved.score) || 0
       );
 
       passed = Math.max(
         0,
         Number(
-          saved.passed ?? saved.hoopsPassed
+          saved.passed ??
+          saved.hoopsPassed
         ) || 0
       );
 
       streak = Math.max(
-        0, Number(saved.streak) || 0
+        0,
+        Number(saved.streak) || 0
       );
 
       meters = Math.max(
-        0, Number(saved.meters) || 0
+        0,
+        Number(saved.meters) || 0
       );
 
       frame = Math.max(
-        0, Number(saved.frame) || 0
+        0,
+        Number(saved.frame) || 0
       );
 
       $("#score").textContent = score;
 
+      worldClock =
+        Number(
+          saved.worldClock ?? frame
+        ) || 0;
+
+      worldDistance =
+        Number(
+          saved.worldDistance ??
+          meters * 7.5
+        ) || 0;
+
+      nextId = Math.max(
+        Number(saved.nextId) || 0,
+        ...hoops.map(h => h.id + 1)
+      );
+
+      recoveryHoop =
+        hoops.find(
+          h =>
+            h.id === saved.recoveryId &&
+            !h.passed
+        ) || null;
+
+      scrollFactor = recoveryHoop
+        ? 0
+        : clamp(
+            Number(
+              saved.scrollFactor ?? 1
+            ),
+            0,
+            1
+          );
+
+      lastSaved = frame;
+
       state = "paused";
+
+      saveRun();
 
       show(
         "Continue Game",
@@ -1332,5 +2161,14 @@
     // Ignore corrupt saved progress.
   }
 
+  // ==================================================
+  // ENGINE INITIALIZATION
+  // ==================================================
+
+  console.info(
+    "[Flappy Dunk] Rim Lock v4.0 initialized successfully"
+  );
+
   requestAnimationFrame(loop);
+
 })();

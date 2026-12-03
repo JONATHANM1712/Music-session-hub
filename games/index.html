@@ -1,61 +1,25 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Games | Music Session Hub</title>
+  <script>
+    (() => {
+      const games = ["flappy-bird.html", "flappy-dunk.html", "doodle-jump.html"];
+      let lastGame = games[0];
+      try {
+        const saved = localStorage.getItem("musicSessionLastGame");
+        if (games.includes(saved)) lastGame = saved;
+      } catch (error) {
+        // Default to Flappy Bird if storage is unavailable.
+      }
+      window.location.replace(lastGame);
+    })();
+  </script>
+  <noscript><meta http-equiv="refresh" content="0;url=flappy-bird.html"></noscript>
 </head>
-
 <body>
-
-  <h1>Music Session Hub - Games</h1>
-
-  <p>
-    Welcome to the Games section.
-    Select a game below to play.
-  </p>
-
-  <h2>Available Games</h2>
-
-  <p>
-    <a href="flappy-bird.html">
-      Flappy Bird
-    </a>
-  </p>
-
-  <p>
-    <a href="flappy-dunk.html">
-      Flappy Dunk
-    </a>
-  </p>
-
-
-<p>
-  <a href="doodle-jump.html">
-    Doodle Jump
-  </a>
-</p>
-
-
-  <p>
-    Spotify Premium is required to play these games.
-  </p>
-
-  <hr>
-
-  <p>
-    <a href="../index.html#games">
-      Back to Music Session Hub
-    </a>
-  </p>
-
+  <p>Opening your game… <a href="flappy-bird.html">Open Flappy Bird</a></p>
 </body>
-
 </html>

@@ -48,6 +48,188 @@
     margin-top: 3px;
     color: #eeeeee;
 }
+
+/* Compact dashboard: page-local overrides only. */
+.dashboard-page .dashboard-glance {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0; padding: 4px 8px; margin-bottom: 18px;
+  border: 1px solid var(--border-medium); border-radius: 22px;
+  background: rgba(17,24,31,.76); backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.dashboard-page .dashboard-glance .dashboard-glance-card {
+  grid-column: auto; min-height: 0; min-width: 0; padding: 12px 14px;
+  border: 0; border-radius: 0; background: transparent;
+  box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.dashboard-page .dashboard-glance .dashboard-glance-card::before { content: none; background: none; }
+.dashboard-page .dashboard-glance .dashboard-glance-label { font-size: 10px; letter-spacing: .08em; }
+.dashboard-page .dashboard-glance .dashboard-greeting { font-size: 15px; margin-top: 5px; }
+.dashboard-page .dashboard-glance .dashboard-time { font-size: 26px; margin-top: 5px; font-variant-numeric: tabular-nums; }
+.dashboard-page .dashboard-glance .dashboard-date,
+.dashboard-page .dashboard-glance .dashboard-location-status,
+.dashboard-page .dashboard-glance .dashboard-weather-condition { font-size: 12px; margin-top: 5px; overflow-wrap: anywhere; }
+.dashboard-page .dashboard-glance .dashboard-location-content,
+.dashboard-page .dashboard-glance .dashboard-weather-content { gap: 8px; min-height: 0; }
+.dashboard-page .dashboard-glance .dashboard-location-main,
+.dashboard-page .dashboard-glance .dashboard-weather-main { gap: 7px; margin-top: 6px; }
+.dashboard-page .dashboard-glance .dashboard-location-icon,
+.dashboard-page .dashboard-glance .dashboard-weather-icon { font-size: 24px; }
+.dashboard-page .dashboard-glance .dashboard-location-name { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.dashboard-page .dashboard-glance .dashboard-weather-temperature { font-size: 26px; }
+.dashboard-page .dashboard-glance .dashboard-location-arrow,
+.dashboard-page .dashboard-glance .dashboard-weather-arrow { width: 26px; height: 26px; font-size: 14px; }
+.dashboard-page .dashboard-glance .dashboard-plan-name { font-size: 21px; line-height: 1.2; margin-top: 8px; color: var(--plan-color, #b3b3b3); overflow-wrap: anywhere; }
+/* One continuous status panel, without individual card outlines. */
+.dashboard-page .dashboard-glance .dashboard-glance-card:hover {
+  transform: none; box-shadow: none; background: transparent;
+}
+.dashboard-page .dashboard-glance a.dashboard-glance-card:hover .dashboard-glance-label {
+  text-decoration: underline;
+}
+.dashboard-page .dashboard-glance a.dashboard-glance-card:focus-visible {
+  outline: 2px solid var(--green-light); outline-offset: -3px;
+}
+.dashboard-page .dashboard-glance .dashboard-location-arrow,
+.dashboard-page .dashboard-glance .dashboard-weather-arrow {
+  border: 0; border-radius: 0; background: transparent;
+}
+.dashboard-page .hero { grid-template-columns: minmax(0,1fr); padding: clamp(18px, 2.5vw, 32px); gap: 12px; }
+.dashboard-page .hero h1 { font-size: clamp(25px, 3.2vw, 42px); max-width: 100%; line-height: 1.12; }
+.dashboard-page .hero-description { font-size: 15px; line-height: 1.55; margin-top: 12px; }
+.dashboard-page .hero-actions { margin-top: 16px; }
+.dashboard-page .hero .eyebrow { margin-bottom: 8px; }
+@media (max-width: 1000px) { .dashboard-page .dashboard-glance { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 480px) { .dashboard-page .dashboard-glance { grid-template-columns: minmax(0,1fr); } }
+
+
+/* Unified two-row status panel and right-hand daily shortcuts. */
+.dashboard-page .dashboard-status-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-bottom: 18px; align-items: stretch; }
+.dashboard-page .dashboard-status-layout .dashboard-glance { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-rows: repeat(2,auto); margin: 0; align-content: center; }
+.dashboard-page .dashboard-status-layout .daily-hero-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; min-width: 0; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner { margin: 0; min-width: 0; padding: 14px 16px; gap: 10px; flex-wrap: wrap; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner-content { gap: 10px; flex: 1 1 100%; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner-icon { width: 38px; height: 38px; flex-basis: 38px; font-size: 22px; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner-label { font-size: 11px; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner-text strong { font-size: 14px; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner-text p { font-size: 12px; }
+.dashboard-page .dashboard-status-layout .daily-prayer-banner-button { min-height: 34px; padding: 0 12px; font-size: 12px; width: auto; }
+@media (min-width: 1100px) {
+  .dashboard-page .dashboard-status-layout { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
+  .dashboard-page .dashboard-status-layout .daily-hero-grid { grid-template-columns: minmax(0,1fr); grid-template-rows: repeat(2,auto); }
+}
+@media (max-width: 600px) {
+  .dashboard-page .dashboard-status-layout .daily-hero-grid { grid-template-columns: minmax(0,1fr); }
+}
+@media (max-width: 480px) {
+  .dashboard-page .dashboard-status-layout .dashboard-glance { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; }
+}
+
+
+/* Shared translucent panels; daily shortcuts are whole-area links. */
+
+.dashboard-page .dashboard-status-layout {
+  align-items: stretch;
+}
+
+.dashboard-page .dashboard-status-layout .dashboard-glance,
+.dashboard-page .dashboard-status-layout .daily-hero-grid {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 8px 12px;
+
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .06);
+
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+
+  align-self: stretch;
+  align-content: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+/* Equal-height compact panels on larger screens. */
+
+@media (min-width: 1100px) {
+  .dashboard-page .dashboard-status-layout {
+    align-items: stretch;
+  }
+
+  .dashboard-page .dashboard-status-layout .dashboard-glance,
+  .dashboard-page .dashboard-status-layout .daily-hero-grid {
+    height: auto;
+    min-height: 0;
+    margin: 0;
+
+    grid-template-rows: repeat(2, auto);
+
+    align-self: stretch;
+    align-content: center;
+    align-items: center;
+
+    row-gap: 4px;
+  }
+}
+
+/* Remove individual boxes from Daily Prayer and Daily Routines */
+
+.dashboard-page .dashboard-status-layout .daily-hero-grid
+.daily-prayer-banner,
+.dashboard-page .dashboard-status-layout .daily-hero-grid
+.daily-routines-banner {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  margin: 0;
+  padding: 8px 10px;
+  min-height: 0;
+
+  text-decoration: none !important;
+}
+
+/* Remove decorative background overlays */
+
+.dashboard-page .dashboard-status-layout .daily-hero-grid
+.daily-prayer-banner::before,
+.dashboard-page .dashboard-status-layout .daily-hero-grid
+.daily-prayer-banner::after {
+  content: none !important;
+  display: none !important;
+}
+
+/* Remove underlines from all daily activity text */
+
+.dashboard-page .dashboard-status-layout .daily-hero-grid a,
+.dashboard-page .dashboard-status-layout .daily-hero-grid a * {
+  text-decoration: none !important;
+}
+
+/* Keep the entire section clickable */
+
+.dashboard-page .dashboard-status-layout .daily-hero-grid a {
+  cursor: pointer;
+}
+
+/* Subtle hover feedback without creating another box */
+
+.dashboard-page .dashboard-status-layout .daily-hero-grid a:hover {
+  background: transparent !important;
+  opacity: 0.85;
+  transform: none !important;
+}
+
 </style>
 </head>
 
@@ -166,9 +348,10 @@
          LIVE DATE / TIME + LOCATION + WEATHER
          ================================================== -->
 
+    <div class="dashboard-status-layout">
     <section
       class="dashboard-glance"
-      aria-label="Current date, time, location and weather"
+      aria-label="Current date, time, Spotify plan, location and weather"
     >
 
 
@@ -213,6 +396,11 @@
 
       </div>
 
+
+      <div class="dashboard-glance-card dashboard-plan-card" id="dashboardPlanCard">
+        <span class="dashboard-glance-label">Spotify Plan</span>
+        <strong class="dashboard-plan-name" id="dashboardPlanName">Loading…</strong>
+      </div>
 
       <!-- ==================================================
            CURRENT LOCATION
@@ -339,6 +527,8 @@
 
       </a>
 
+
+
     </section>
 
     <!-- ==================================================
@@ -346,7 +536,7 @@
      ================================================== -->
 
 <div class="daily-hero-grid">
-<section class="daily-prayer-banner">
+<a href="daily-prayer.html" class="daily-prayer-banner" aria-label="Open Daily Prayer">
 
   <div class="daily-prayer-banner-content">
 
@@ -376,16 +566,10 @@
   </div>
 
 
-  <a
-    href="daily-prayer.html"
-    class="daily-prayer-banner-button"
-  >
-    Open Daily Prayer
-    <span aria-hidden="true">→</span>
-  </a>
+  
 
-</section>
-<section class="daily-prayer-banner daily-routines-banner" aria-label="Daily Routines">
+</a>
+<a href="daily-routines.html" class="daily-prayer-banner daily-routines-banner" aria-label="Open Daily Routines">
   <div class="daily-prayer-banner-content">
     <span class="daily-prayer-banner-icon" aria-hidden="true">📅</span>
     <div class="daily-prayer-banner-text">
@@ -394,9 +578,10 @@
       <p>Organize your daily activities, practice music, and track the progress of your routines.</p>
     </div>
   </div>
-  <a href="daily-routines.html" class="daily-prayer-banner-button">Open Daily Routines <span aria-hidden="true">→</span></a>
-</section>
+  
+</a>
 </div>
+    </div>
 
     <!-- ==================================================
          HERO
@@ -1110,6 +1295,17 @@
 
   <div class="card-grid">
 
+    <!-- GAME CHANGELOG -->
+    <a href="https://docs.google.com/document/d/1_5iMIBpja9EZw7sytQ5wgbLVOsqWgJPdJCVScfHORNU/edit"
+       target="_blank" rel="noopener noreferrer" class="card metronome-card">
+      <span class="icon" aria-hidden="true">📄</span>
+      <span class="card-content">
+        <span class="card-title">Changelogs</span>
+        <span class="card-description">Historical improvements to games.</span>
+      </span>
+      <span class="card-arrow" aria-hidden="true">↗</span>
+    </a> 
+ 
     <!-- FLAPPY BIRD -->
     <a
       href="games/flappy-bird.html"
@@ -1185,6 +1381,7 @@
     →
   </span>
 </a>
+
 
   </div>
 </section>
@@ -1437,6 +1634,19 @@
 
 
 <script src="spotify-plan.js"></script>
+<script>
+(() => {
+  const plan = window.MUSIC_SESSION_PLAN;
+  const card = document.getElementById("dashboardPlanCard");
+  const name = document.getElementById("dashboardPlanName");
+  if (!card || !name) return;
+  if (!plan) { name.textContent = "Plan unavailable"; return; }
+  const premium = plan.SPOTIFY_PREMIUM === true;
+  const platinum = premium && plan.PLATINUM === true;
+  name.textContent = platinum ? "Premium Platinum" : premium ? "Premium" : "Free";
+  card.style.setProperty("--plan-color", platinum ? "#f3ff46" : premium ? "#1ed760" : "#b3b3b3");
+})();
+</script>
 <script src="script.js"></script>
 
 <script>
