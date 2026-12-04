@@ -25,6 +25,7 @@ body.doodle-jump-page * {
 }
 
 body.music-game-page.doodle-jump-page {
+  background: #000000 !important;
   margin: 0;
   min-height: 100vh;
   color: #ffffff;
@@ -34,7 +35,7 @@ body.music-game-page.doodle-jump-page {
 /* ==========================================================
    2. PREMIUM BACKGROUND
 
-   Reuses the existing Flappy Dunk wallpaper.
+   Uses the dedicated Doodle Jump wallpaper.
    The selectable backgrounds INSIDE the game remain
    unchanged and are controlled by doodle-jump.js.
    ========================================================== */
@@ -42,7 +43,7 @@ body.music-game-page.doodle-jump-page {
 body.music-game-page.doodle-jump-page.premium-access {
   position: relative;
   isolation: isolate;
-  background: #17202b !important;
+  background: #000000 !important;
 }
 
 body.music-game-page.doodle-jump-page.premium-access::before {
@@ -52,6 +53,7 @@ body.music-game-page.doodle-jump-page.premium-access::before {
   position: fixed;
   inset: -20px;
 
+  background-color: #000000;
   background-image:
     linear-gradient(
       rgba(9, 16, 28, 0.18),
@@ -63,7 +65,7 @@ body.music-game-page.doodle-jump-page.premium-access::before {
   background-size: cover;
   background-repeat: no-repeat;
 
-  filter: blur(5px);
+  filter: blur(20px);
 
   z-index: -1;
   pointer-events: none;
@@ -894,4 +896,9 @@ body.doodle-jump-page .premium-required a {
     width: 62px;
     height: 48px;
   }
+}
+
+/* Pure black base before Premium access is initialized. */
+body.music-game-page.doodle-jump-page:not(.premium-access)::before {
+  display: none !important;
 }

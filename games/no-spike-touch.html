@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+  >
+
+  <title>No Spike Touch | Music Session Hub</title>
+
+  <!-- Shared Fonts and Styles -->
+  <link rel="stylesheet" href="../rubik-font.css">
+  <link rel="stylesheet" href="../style.css">
+
+  <!-- Game Styles -->
+  <link rel="stylesheet" href="no-spike-touch.css">
+
+  <style>
+    /* ==================================================
+       NO SPIKE TOUCH - PREMIUM BACKGROUND
+       ================================================== */
+
+    body.music-game-page.premium-access {
+      position: relative;
+      isolation: isolate;
+      background: #000000 !important;
+    }
+
+    /* Premium wallpaper over a pure black base */
+    body.music-game-page.premium-access::before {
+      content: "";
+      display: block !important;
+
+      position: fixed;
+      inset: -20px;
+
+      background-color: #000000;
+      background-image:
+        url("assets/no-spike-background.jpg");
+
+      background-position: center center;
+      background-size: cover;
+      background-repeat: no-repeat;
+
+      filter: blur(20px);
+
+      z-index: -1;
+      pointer-events: none;
+    }
+
+    /* ==================================================
+       SPOTIFY FREE - DARK RED BACKGROUND
+       ================================================== */
+
+    body.music-game-page.free-access {
+      background: #5c0000 !important;
+    }
+
+    body.music-game-page.free-access::before {
+      display: none !important;
+    }
+
+    /* Disable shared secondary wallpaper overlays */
+    body.music-game-page::after {
+      display: none !important;
+    }
+
+    /* ==================================================
+       KEEP HIDDEN CONTENT HIDDEN
+       ================================================== */
+
+    #game-content[hidden],
+    #premium-required[hidden] {
+      display: none !important;
+    }
+  </style>
+
+  <!-- Spotify Plan -->
+  <script src="../spotify-plan.js"></script>
+
+  <!-- Premium Access Gate -->
+  <script src="premium-gate.js" defer></script>
+
+  <style>
+
+    /* Game navigation only; existing game styles remain unchanged. */
+    body.music-game-page .game-switcher {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin: 0 0 16px;
+      padding: 8px;
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 14px;
+      background: rgba(23,32,43,.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-family: Rubik, Arial, sans-serif;
+    }
+    body.music-game-page .game-switcher a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 1 1 auto;
+      padding: 9px 12px;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    body.music-game-page .game-switcher a:hover {
+      background: rgba(255,255,255,.12);
+    }
+    body.music-game-page .game-switcher a[aria-current="page"] {
+      background: #1ed760;
+      color: #102018;
+    }
+    body.music-game-page .game-switcher a:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: 2px;
+    }
+
+    .game-main-content { display: contents; }
+    /* Left sidebar on desktop; compact navigation on smaller screens. */
+    @media (min-width: 1200px) {
+      body.music-game-page #game-content {
+        max-width: 1320px;
+        display: grid;
+        grid-template-columns: 190px minmax(0, 1fr);
+        column-gap: 24px;
+        align-items: start;
+      }
+      body.music-game-page #game-content > .game-switcher {
+        grid-column: 1;
+        grid-row: 1;
+        top: 24px;
+        flex-direction: column;
+        align-items: stretch;
+        margin: 0;
+      }
+      body.music-game-page #game-content > .game-main-content {
+        display: block;
+        grid-column: 2;
+        min-width: 0;
+      }
+      body.music-game-page .game-switcher a {
+        flex: 0 0 auto;
+        justify-content: flex-start;
+      }
+    }
+    body.music-game-page #game-content[hidden] {
+      display: none !important;
+    }
+
+    /* Mobile navigation drawer; desktop sidebar remains unchanged. */
+    .game-menu-toggle, .game-drawer-close, .game-drawer-backdrop { display: none; }
+    @media (max-width: 1199px) {
+      body.music-game-page .game-menu-toggle,
+      body.music-game-page .game-drawer-close {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 14px; border: 1px solid rgba(255,255,255,.18);
+        border-radius: 10px; background: rgba(23,32,43,.88);
+        color: white; font: 600 14px Rubik, Arial, sans-serif; cursor: pointer;
+      }
+      body.music-game-page .game-menu-toggle { position: sticky; top: 8px; z-index: 101; margin-bottom: 12px; }
+      body.music-game-page .game-switcher {
+        position: fixed; inset: 0 auto 0 0; width: min(280px, 85vw);
+        box-sizing: border-box; height: 100dvh; margin: 0; padding: 16px;
+        border-radius: 0 16px 16px 0; z-index: 10002;
+        flex-direction: column; flex-wrap: nowrap; align-items: stretch;
+        justify-content: flex-start; overflow-y: auto;
+        background: rgba(23,32,43,.97);
+        transform: translateX(-105%); visibility: hidden;
+        transition: transform .2s ease, visibility .2s;
+      }
+      body.music-game-page .game-switcher a { flex: 0 0 auto; justify-content: flex-start; }
+      body.music-game-page .game-switcher.is-open { transform: translateX(0); visibility: visible; }
+      body.music-game-page .game-drawer-backdrop:not([hidden]) {
+        display: block; position: fixed; inset: 0; z-index: 10001;
+        background: rgba(0,0,0,.55); border: 0; padding: 0;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      body.music-game-page .game-switcher { transition: none; }
+    }
+  </style>
+
+</head>
+
+<body class="music-game-page">
+
+  <!-- ==================================================
+       PREMIUM GAME CONTENT
+       ================================================== -->
+
+  <main id="game-content" hidden>
+
+    <button type="button" class="game-menu-toggle" aria-controls="game-switcher" aria-expanded="false">☰ Games</button>
+    <div class="game-drawer-backdrop" hidden aria-hidden="true"></div>
+    <nav id="game-switcher" class="game-switcher" aria-label="Switch games">
+      <button type="button" class="game-drawer-close">✕ Close menu</button>
+      <a href="../index.html#games">← Dashboard</a>
+      <a href="flappy-bird.html">🐤 Flappy Bird</a>
+      <a href="flappy-dunk.html">🏀 Flappy Dunk</a>
+      <a href="doodle-jump.html">🍏 Doodle Jump</a>
+      <a href="no-spike-touch.html" aria-current="page">🐦 No Spike Touch</a>
+      <a href="stack-up.html">🔳 Stack Up</a>
+    </nav>
+    <div class="game-main-content">
+
+
+    <!-- Header -->
+    <header class="game-header">
+
+      <a href="../index.html#games">
+        ← Back to Games
+      </a>
+
+      <h1>No Spike Touch</h1>
+
+    </header>
+
+    <!-- ==================================================
+         RESPONSIVE GAME LAYOUT
+         ================================================== -->
+
+    <div class="game-layout">
+
+      <!-- ==================================================
+           GAME CANVAS
+           ================================================== -->
+
+      <section class="game">
+
+        <canvas
+          id="game"
+          width="360"
+          height="600"
+          aria-label="No Spike Touch game"
+        ></canvas>
+
+        <!-- Game Overlay -->
+        <div class="overlay" id="overlay">
+
+          <h2 id="status">
+            No Spike Touch
+          </h2>
+
+          <p id="hint">
+            Select Play to start the game.
+          </p>
+
+          <button
+            id="start"
+            type="button"
+          >
+            Play
+          </button>
+
+        </div>
+
+      </section>
+
+      <!-- ==================================================
+           GAME SETTINGS PANEL
+           ================================================== -->
+
+      <aside class="settings-panel">
+
+        <h2>Game Settings</h2>
+
+        <!-- Score and Best -->
+        <section class="score-panel">
+
+          <div>
+            <span>Score</span>
+            <strong id="score">0</strong>
+          </div>
+
+          <div>
+            <span>Recent</span><strong id="recent">0</strong></div><div><span>Best</span>
+            <strong id="best">0</strong>
+          </div>
+
+        </section>
+
+        <!-- Settings -->
+        <div class="toolbar">
+
+          <label class="setting-field"><span>Mode</span><select id="mode"><option value="classic">Classic</option><option value="cave">Cave</option></select></label><p id="light" class="note" hidden>Cave flashlight: Fixed</p><label class="setting-field"><span>Skin</span><select id="skin"><option value="0">Classic Pink</option><option value="1">Blue Bird</option><option value="2">Yellow Bird</option><option value="3">Green Bird</option><option value="4">Penguin</option><option value="5">Owl</option><option value="6">Parrot</option><option value="7">Black Bird</option></select></label>
+          <!-- Sound -->
+          <label class="setting-checkbox">
+
+            <input
+              type="checkbox"
+              id="sound"
+              checked
+            >
+
+            <span>Sound Enabled</span>
+
+          </label>
+
+          <!-- Volume -->
+          <label class="setting-field">
+
+            <span>Volume</span>
+
+            <input
+              type="range"
+              id="volume"
+              min="0"
+              max="100"
+              value="65"
+            >
+
+          </label>
+
+          <!-- Restart -->
+          <button
+            id="restart"
+            class="restart-button"
+            type="button"
+          >
+            Restart
+          </button>
+
+        </div>
+
+        <!-- Instructions -->
+        <p class="note">Classic: Tap to flap, bounce off safe walls and avoid spikes || Cave: Descend through moving wall spikes using the fixed directional flashlight || Mode is locked during a run.</p>
+
+      </aside>
+
+    </div>
+
+    </div>
+  </main>
+
+  <!-- ==================================================
+       SPOTIFY FREE RESTRICTION
+       ================================================== -->
+
+  <section
+    id="premium-required"
+    class="premium-required"
+    role="alert"
+    hidden
+  >
+
+    <h1>
+      Spotify Premium Required
+    </h1>
+
+    <p>
+      You must have Spotify Premium to access this.
+    </p>
+
+    <a href="../index.html#games">
+      ← Back to Games
+    </a>
+
+  </section>
+
+  <!-- ==================================================
+       GAME SCRIPT LOADER
+       ================================================== -->
+
+  <script
+    id="game-script-path"
+    type="application/json"
+  >"no-spike-touch.js"</script>
+
+
+  <script>
+    (() => {
+      const menu = document.querySelector('.game-switcher');
+      const toggle = document.querySelector('.game-menu-toggle');
+      const close = document.querySelector('.game-drawer-close');
+      const backdrop = document.querySelector('.game-drawer-backdrop');
+      const mobile = matchMedia('(max-width: 1199px)');
+      const content = document.querySelector('.game-main-content');
+      function setOpen(open, restoreFocus = true) {
+        open = open && mobile.matches;
+        menu.classList.toggle('is-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        backdrop.hidden = !open;
+        content.inert = open;
+        if (open) close.focus();
+        else if (restoreFocus && mobile.matches) toggle.focus();
+      }
+      toggle.addEventListener('click', () => setOpen(true));
+      close.addEventListener('click', () => setOpen(false));
+      backdrop.addEventListener('click', () => setOpen(false));
+      mobile.addEventListener('change', () => setOpen(false, false));
+      document.addEventListener('keydown', event => {
+        if (!menu.classList.contains('is-open')) return;
+        if (event.key === 'Escape') { event.preventDefault(); setOpen(false); }
+        if (event.key === 'Tab') {
+          const items = [...menu.querySelectorAll('button, a[href]')];
+          const first = items[0], last = items[items.length - 1];
+          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+        }
+      });
+    })();
+  </script>
+
+  <!-- Remember the last opened game for games/index.html. -->
+  <script>
+    try {
+      localStorage.setItem("musicSessionLastGame", "no-spike-touch.html");
+    } catch (error) {
+      // Navigation still works when browser storage is unavailable.
+    }
+  </script>
+
+</body>
+
+</html>

@@ -27,10 +27,10 @@
     body.music-game-page.premium-access {
       position: relative;
       isolation: isolate;
-      background: #17202b !important;
+      background: #000000 !important;
     }
 
-    /* Premium wallpaper with 10px blur */
+    /* Premium wallpaper over a pure black base */
     body.music-game-page.premium-access::before {
       content: "";
       display: block !important;
@@ -38,6 +38,7 @@
       position: fixed;
       inset: -20px;
 
+      background-color: #000000;
       background-image:
         url("assets/flappy-dunk-background.jpg");
 
@@ -45,7 +46,7 @@
       background-size: cover;
       background-repeat: no-repeat;
 
-      filter: blur(5px);
+      filter: blur(20px);
 
       z-index: -1;
       pointer-events: none;
@@ -209,9 +210,11 @@
     <nav id="game-switcher" class="game-switcher" aria-label="Switch games">
       <button type="button" class="game-drawer-close">✕ Close menu</button>
       <a href="../index.html#games">← Dashboard</a>
-      <a href="flappy-bird.html">🐦 Flappy Bird</a>
+      <a href="flappy-bird.html">🐤 Flappy Bird</a>
       <a href="flappy-dunk.html" aria-current="page">🏀 Flappy Dunk</a>
       <a href="doodle-jump.html">✦ Doodle Jump</a>
+      <a href="no-spike-touch.html">🐦 No Spike Touch</a>
+      <a href="stack-up.html">▰ Stack Up</a>
     </nav>
     <div class="game-main-content">
 
