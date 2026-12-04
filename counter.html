@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -253,6 +254,22 @@
       line-height: 1;
 
       white-space: nowrap;
+    }
+
+    /* Countdown warning: shade only the clock, not the plan box. */
+    .session-timer-clock {
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .session-timer .session-timer-clock[data-time-warning="amber"] {
+      background-color: #FFBF00;
+      color: #000000;
+    }
+
+    .session-timer .session-timer-clock[data-time-warning="red"] {
+      background-color: #ff0000;
+      color: #ffffff;
     }
 
     .session-timer-actions {
@@ -962,7 +979,9 @@
 
 
     <!-- ==================================================
-         MAIN STYLE LIST - CHANGE THIS SECTION ONLY & LOOK FOR THIS SECTION FOR EVERY SPOTIFY REFRESH!
+         MAIN STYLE LIST
+
+         Latest Main Style names retained.
 
          IMPORTANT:
          Keep count0-count9 IDs unchanged.
@@ -975,7 +994,7 @@
   <tr><td class="red">60sUS KingPop</td><td class="qty" id="count1">0</td><td class="violet">60sPopR&B</td><td class="qty" id="count6">0</td></tr>
   <tr><td class="orange">90sRockBallad</td><td class="qty" id="count2">0</td><td class="pink">BigRockBallad</td><td class="qty" id="count7">0</td></tr>
   <tr><td class="yellow">90sHardRockBallad</td><td class="qty" id="count3">0</td><td class="brown">CanadianTeenPop</td><td class="qty" id="count8">0</td></tr>
-  <tr><td class="green">PopWaltz</td><td class="qty" id="count4">0</td><td class="tan">SwedishPopShuffle</td><td class="qty" id="count9">0</td></tr>
+  <tr><td class="green">PopWaltz</td><td class="qty" id="count4">0</td><td class="tan">SwedishPoPShuffle</td><td class="qty" id="count9">0</td></tr>
   <tr><td class="blue">60sChartSwing</td><td class="qty" id="count5">0</td><td class="cyan">60sVintageRumba</td><td class="qty" id="count0">0</td></tr>
 </table>
 
@@ -1015,6 +1034,51 @@
        ================================================== -->
 
   <script src="counter.js"></script>
+
+  <!-- Countdown warnings: observe the existing timer display only. -->
+  <script>
+    (() => {
+      const clock = document.getElementById("sessionTimerClock");
+      if (!clock) return;
+
+      function updateTimeWarning() {
+        const parts = clock.textContent.trim().split(":");
+
+        // Accept MM:SS (including 120:00 and 150:00) or H:MM:SS.
+        if (
+          (parts.length !== 2 && parts.length !== 3) ||
+          parts.some(part => !/^\d+$/.test(part))
+        ) {
+          clock.removeAttribute("data-time-warning");
+          return;
+        }
+
+        const seconds = parts.reduce(
+          (total, part) => total * 60 + Number(part),
+          0
+        );
+
+        if (seconds < 5 * 60) {
+          clock.setAttribute("data-time-warning", "red");
+        } else if (seconds < 20 * 60) {
+          clock.setAttribute("data-time-warning", "yellow");
+        } else {
+          clock.removeAttribute("data-time-warning");
+        }
+      }
+
+      // Follow counter.js updates, including pause, reset and expiry.
+      // No second countdown or changes to saved timer data.
+      const observer = new MutationObserver(updateTimeWarning);
+      observer.observe(clock, {
+        childList: true,
+        characterData: true,
+        subtree: true
+      });
+
+      updateTimeWarning();
+    })();
+  </script>
 
 </body>
 </html>
