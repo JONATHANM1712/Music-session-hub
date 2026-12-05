@@ -1,0 +1,594 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <meta name="description"
+        content="Choose colors, inspect images and build color palettes in Music Session Hub.">
+
+  <title>Color Picker | Music Session Hub</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="rubik-font.css">
+  <link rel="stylesheet" href="color-picker.css">
+
+  <script defer src="spotify-plan.js"></script>
+  <script defer src="color-picker.js"></script>
+
+</head>
+
+<body id="top" class="color-picker-page">
+
+  <!-- ==============================================
+       TOP BAR
+       ============================================== -->
+
+  <header class="topbar">
+
+    <div class="topbar-inner">
+
+      <a class="brand" href="index.html#tools">
+
+        <span class="brand-icon" aria-hidden="true">
+          🎨
+        </span>
+
+        <span class="brand-text">
+          <strong>Music Session</strong>
+          <small>Color Picker</small>
+        </span>
+
+      </a>
+
+      <a class="secondary-button"
+         href="index.html#tools">
+        ← Back to Tools
+      </a>
+
+    </div>
+
+  </header>
+
+  <main class="container cp-main">
+
+    <!-- ==============================================
+         HEADER
+         ============================================== -->
+
+    <section class="box cp-box cp-heading">
+
+      <div>
+        <h1>Color Picker</h1>
+
+        <p>
+          Choose colors, inspect images and build your own palette.
+        </p>
+      </div>
+
+      <strong id="cp-plan">Free</strong>
+
+    </section>
+
+    <!-- ==============================================
+         MAIN COLOR PICKER
+         ============================================== -->
+
+    <section class="box cp-box"
+             aria-label="Color picker">
+
+      <!-- MODE SELECTOR -->
+
+      <div class="cp-modes"
+           role="group"
+           aria-label="Picker mode">
+
+        <button type="button"
+                id="cp-chooser-tab"
+                class="cp-button"
+                aria-pressed="true">
+
+          Color Chooser
+
+        </button>
+
+        <button type="button"
+                id="cp-image-tab"
+                class="cp-button"
+                aria-pressed="false"
+                disabled>
+
+          Inspect Color from Image
+
+          <span id="cp-lock">
+            🔒 Premium required
+          </span>
+
+        </button>
+
+      </div>
+
+      <!-- ============================================
+           RESPONSIVE TWO-COLUMN WORKSPACE
+           ============================================ -->
+
+      <div class="cp-workspace">
+
+        <!-- LEFT COLUMN -->
+
+        <div class="cp-picker-column">
+
+          <!-- ========================================
+               BASIC COLOR CHOOSER
+               ======================================== -->
+
+          <div id="cp-chooser">
+
+            <div class="cp-visual">
+
+              <div id="cp-swatch"
+                   class="cp-swatch"
+                   aria-label="Selected color">
+              </div>
+
+              <div id="cp-plane"
+                   class="cp-plane"
+                   tabindex="0"
+                   role="group"
+                   aria-label="Saturation and brightness. Use arrow keys to adjust.">
+
+                <span id="cp-point"
+                      aria-hidden="true">
+                </span>
+
+              </div>
+
+            </div>
+
+            <!-- HUE SLIDER -->
+
+            <label class="cp-hue-label"
+                   for="cp-hue">
+
+              Hue
+
+              <output id="cp-hue-value">
+                217°
+              </output>
+
+            </label>
+
+            <input id="cp-hue"
+                   class="cp-hue"
+                   type="range"
+                   min="0"
+                   max="359.9"
+                   step="0.1"
+                   value="217">
+
+            <!-- ======================================
+                 BASIC SCREEN EYEDROPPER
+                 AVAILABLE TO ALL PLANS
+                 ====================================== -->
+
+            <div class="cp-screen-picker">
+
+              <button type="button"
+                      id="cp-screen-pick"
+                      class="cp-button cp-screen-button">
+
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     width="22"
+                     height="22"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+
+                  <path d="m2 22 1-1h3l9-9"/>
+                  <path d="M3 21v-3l9-9"/>
+                  <path d="m15 6 3-3a2.8 2.8 0 0 1 4 4l-3 3"/>
+                  <path d="m11 5 8 8"/>
+
+                </svg>
+
+                <span>
+                  Pick from the entire screen
+                </span>
+
+              </button>
+
+              <p id="cp-screen-note"
+                 class="cp-screen-note">
+
+                Select a color from anywhere on your screen.
+                Press Esc to cancel.
+
+              </p>
+
+            </div>
+
+          </div>
+
+          <!-- ========================================
+               IMAGE CHOOSER
+               SPOTIFY PREMIUM ONLY
+               ======================================== -->
+
+          <div id="cp-image" hidden>
+
+            <div class="cp-actions cp-image-actions">
+
+              <label class="cp-button cp-upload">
+
+                Use your image
+
+                <input id="cp-file"
+                       type="file"
+                       accept="image/*"
+                       aria-label="Use your image">
+
+              </label>
+
+              <button type="button"
+                      id="cp-fullscreen"
+                      class="cp-button"
+                      disabled>
+
+                Full screen
+
+              </button>
+
+              <button type="button"
+                      id="cp-remove-image"
+                      class="cp-button"
+                      disabled>
+
+                Remove image
+
+              </button>
+
+            </div>
+
+            <!-- IMAGE URL -->
+
+            <form id="cp-url-form" class="cp-url">
+
+              <input id="cp-url"
+                     type="url"
+                     placeholder="https://… (optional image URL)"
+                     aria-label="Image URL"
+                     required>
+
+              <button type="submit"
+                      class="cp-button">
+
+                Load URL
+
+              </button>
+
+            </form>
+
+            <!-- IMAGE WORKSPACE -->
+
+            <div id="cp-image-stage"
+                 class="cp-stage">
+
+              <p id="cp-placeholder">
+
+                Upload, paste (Ctrl + V)
+                or drop an image here.
+
+              </p>
+
+              <canvas id="cp-canvas"
+                      tabindex="0"
+                      aria-label="Image pixels. Click or use arrow keys to move. Enter selects."
+                      hidden>
+              </canvas>
+
+              <!-- PIXEL MAGNIFIER -->
+
+              <div id="cp-lens"
+                   class="cp-lens"
+                   hidden>
+
+                <canvas id="cp-zoom"
+                        width="135"
+                        height="135">
+                </canvas>
+
+                <output id="cp-pixel"></output>
+
+              </div>
+
+            </div>
+
+            <p class="cp-muted">
+
+              Click a pixel to select its color.
+              Local images stay on your device.
+
+              Remote images require permission
+              from the image host.
+
+            </p>
+
+            <div id="cp-image-swatch"
+                 class="cp-image-swatch"
+                 aria-label="Selected image color">
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- ==========================================
+             RIGHT COLUMN
+             SHARED COLOR MODELS AND ACTIONS
+             ========================================== -->
+
+        <div class="cp-details-column">
+
+          <div class="cp-models">
+
+            <!-- HEX -->
+
+            <div class="cp-field cp-hex">
+
+              <label for="cp-hex">HEX</label>
+
+              <div>
+
+                <input id="cp-hex"
+                       value="#4287F5"
+                       spellcheck="false"
+                       autocomplete="off">
+
+                <button type="button"
+                        class="cp-button cp-copy"
+                        data-copy="hex"
+                        aria-label="Copy HEX">
+
+                  Copy
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <!-- RGB -->
+
+            <div class="cp-field">
+
+              <label for="cp-rgb">RGB</label>
+
+              <div>
+
+                <input id="cp-rgb"
+                       spellcheck="false"
+                       autocomplete="off">
+
+                <button type="button"
+                        class="cp-button cp-copy"
+                        data-copy="rgb"
+                        aria-label="Copy RGB">
+
+                  Copy
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <!-- HSV -->
+
+            <div class="cp-field">
+
+              <label for="cp-hsv">HSV</label>
+
+              <div>
+
+                <input id="cp-hsv"
+                       spellcheck="false"
+                       autocomplete="off">
+
+                <button type="button"
+                        class="cp-button cp-copy"
+                        data-copy="hsv"
+                        aria-label="Copy HSV">
+
+                  Copy
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <!-- HSL -->
+
+            <div class="cp-field">
+
+              <label for="cp-hsl">HSL</label>
+
+              <div>
+
+                <input id="cp-hsl"
+                       spellcheck="false"
+                       autocomplete="off">
+
+                <button type="button"
+                        class="cp-button cp-copy"
+                        data-copy="hsl"
+                        aria-label="Copy HSL">
+
+                  Copy
+
+                </button>
+
+              </div>
+
+            </div>
+
+            <!-- CMYK — PREMIUM ONLY -->
+
+            <div id="cp-cmyk-section"
+                 class="cp-field"
+                 hidden>
+
+              <label for="cp-cmyk">CMYK</label>
+
+              <div>
+
+                <input id="cp-cmyk"
+                       spellcheck="false"
+                       autocomplete="off"
+                       disabled>
+
+                <button type="button"
+                        class="cp-button cp-copy"
+                        data-copy="cmyk"
+                        aria-label="Copy CMYK"
+                        disabled>
+
+                  Copy
+
+                </button>
+
+              </div>
+
+            </div>
+
+          </div>
+
+          <p class="cp-muted cp-model-hint">
+
+            Edit any available color model and press Enter
+            or leave the field to apply.
+
+          </p>
+
+          <!-- COLOR ACTIONS -->
+
+          <div class="cp-actions cp-main-actions">
+
+            <button type="button"
+                    id="cp-add"
+                    class="cp-button cp-primary">
+
+              ＋ Add to palette
+
+            </button>
+
+            <button type="button"
+                    id="cp-reset"
+                    class="cp-button">
+
+              Reset all
+
+            </button>
+
+          </div>
+
+          <!-- STATUS -->
+
+          <p id="cp-status"
+             role="status"
+             aria-live="polite">
+          </p>
+
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ==============================================
+         COLOR PALETTE
+         BASIC FEATURE — MAXIMUM 16 COLORS
+         ============================================== -->
+
+    <section class="box cp-box"
+             aria-labelledby="cp-palette-title">
+
+      <div class="cp-palette-heading">
+
+        <div>
+
+          <h2 id="cp-palette-title">
+            Color Palette
+          </h2>
+
+          <p class="cp-muted">
+
+            Select a swatch to reuse it.
+            Copy or remove colors individually.
+
+          </p>
+
+        </div>
+
+        <strong id="cp-count">
+          0 / 16
+        </strong>
+
+      </div>
+
+      <div id="cp-palette"
+           class="cp-palette">
+      </div>
+
+      <div class="cp-actions cp-palette-actions">
+
+        <button type="button"
+                id="cp-copy-palette"
+                class="cp-button">
+
+          Copy palette
+
+        </button>
+
+        <button type="button"
+                id="cp-export"
+                class="cp-button">
+
+          Download palette
+
+        </button>
+
+        <button type="button"
+                id="cp-clear"
+                class="cp-button">
+
+          Clear palette
+
+        </button>
+
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="footer">
+
+    <p>Music Session Hub</p>
+
+    <a href="#top">Back to Top ↑</a>
+
+  </footer>
+
+</body>
+
+</html>

@@ -1,0 +1,1332 @@
+
+/* ==================================================
+   MUSIC SESSION HUB
+   COLOR PICKER STYLESHEET
+
+   Shared background: style.css
+   Appearance: Metronome
+   Font: Rubik
+   ================================================== */
+
+
+/* ==================================================
+   GENERAL PAGE
+   ================================================== */
+
+.color-picker-page {
+    isolation: isolate;
+    color: white;
+    font-family: Rubik, Arial, sans-serif;
+}
+
+.color-picker-page button,
+.color-picker-page input,
+.color-picker-page label,
+.color-picker-page output {
+    font-family: Rubik, Arial, sans-serif;
+}
+
+.color-picker-page [hidden] {
+    display: none !important;
+}
+
+
+/* ==================================================
+   MAIN CONTAINER
+   ================================================== */
+
+.cp-main {
+    width: 1040px;
+    max-width: 96%;
+
+    display: grid;
+    gap: 12px;
+
+    padding: 8px 0 24px;
+}
+
+
+/* ==================================================
+   METRONOME-STYLE GLASS CONTAINERS
+   ================================================== */
+
+.cp-box {
+    position: relative;
+
+    min-width: 0;
+
+    padding: 22px 26px 18px;
+
+    border-radius: 25px;
+
+    background: rgba(255, 255, 255, 0.12);
+
+    border: 1px solid rgba(255, 255, 255, 0.25);
+
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.4);
+}
+
+
+/* ==================================================
+   PAGE HEADING
+   ================================================== */
+
+.cp-heading {
+    position: relative;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 12px;
+
+    text-align: center;
+}
+
+.cp-heading h1 {
+    margin: 0 0 5px;
+
+    font-size: 40px;
+    font-weight: 700;
+}
+
+.cp-heading p {
+    margin: 0;
+
+    opacity: 0.9;
+
+    font-size: 17px;
+    font-weight: bold;
+}
+
+#cp-plan {
+    position: absolute;
+
+    top: 22px;
+    right: 26px;
+
+    color: var(--plan-color, #b3b3b3);
+
+    font-size: 14px;
+    font-weight: 700;
+}
+
+
+/* ==================================================
+   GENERAL BUTTONS
+   ================================================== */
+
+.cp-button {
+    position: relative;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 6px;
+
+    min-height: 42px;
+
+    padding: 9px 14px;
+
+    border: 2px solid rgba(255, 255, 255, 0.30);
+    border-radius: 8px;
+
+    background: rgba(255, 255, 255, 0.08);
+
+    color: white;
+
+    font-size: 14px;
+    font-weight: 600;
+
+    text-align: center;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s ease,
+        opacity 0.15s ease;
+}
+
+.cp-button:not(:disabled):hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.cp-button:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+}
+
+
+/* ==================================================
+   PRIMARY WHITE BUTTON
+   MATCHES METRONOME TAP TEMPO
+   ================================================== */
+
+.cp-primary {
+    border: none;
+    border-radius: 10px;
+
+    background: #ffffff;
+
+    color: #555555;
+
+    font-weight: bold;
+}
+
+.cp-primary:not(:disabled):hover {
+    background: #eeeeee;
+}
+
+
+/* ==================================================
+   COLOR PICKER MODE SELECTOR
+   ================================================== */
+
+.cp-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    max-width: 690px;
+
+    gap: 0;
+
+    margin: 0 auto 18px;
+}
+
+.cp-modes .cp-button {
+    min-height: 48px;
+
+    border: 0;
+    border-radius: 0;
+
+    background: rgba(0, 0, 0, 0.12);
+
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.cp-modes .cp-button:first-child {
+    border-radius: 10px 0 0 10px;
+
+    border-right:
+        1px solid rgba(255, 255, 255, 0.14);
+}
+
+.cp-modes .cp-button:last-child {
+    border-radius: 0 10px 10px 0;
+}
+
+.cp-modes .cp-button[aria-pressed="true"],
+.cp-modes .cp-button[aria-pressed="true"]:hover {
+    background: #6fb9d2;
+    color: #ffffff;
+}
+
+.cp-modes .cp-button:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+}
+
+#cp-image-tab {
+    flex-wrap: wrap;
+}
+
+#cp-lock {
+    font-size: 12px;
+    font-weight: 400;
+}
+
+
+/* ==================================================
+   MAIN WORKSPACE
+
+   DEFAULT:
+   Vertical layout for smaller screens.
+
+   LARGE SCREENS:
+   Two-column layout configured below.
+   ================================================== */
+
+.cp-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+
+    gap: 20px;
+
+    align-items: start;
+}
+
+.cp-picker-column,
+.cp-details-column {
+    min-width: 0;
+}
+
+
+/* ==================================================
+   COLOR CHOOSER VISUAL
+   ================================================== */
+
+.cp-visual {
+    display: grid;
+
+    grid-template-columns: 32% 68%;
+
+    height: clamp(190px, 30vw, 310px);
+
+    border-radius: 14px;
+
+    overflow: hidden;
+}
+
+.cp-swatch {
+    background: #4287f5;
+}
+
+
+/* ==================================================
+   SATURATION AND BRIGHTNESS GRADIENT
+   ================================================== */
+
+.cp-plane {
+    position: relative;
+
+    cursor: crosshair;
+
+    touch-action: none;
+
+    background:
+        linear-gradient(
+            to top,
+            #000000,
+            transparent
+        ),
+        linear-gradient(
+            to right,
+            #ffffff,
+            transparent
+        ),
+        #0062ff;
+}
+
+
+/* COLOR SELECTION INDICATOR */
+
+#cp-point {
+    position: absolute;
+
+    width: 19px;
+    height: 19px;
+
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+
+    box-shadow: 0 0 2px 1px #222222;
+
+    transform: translate(-50%, -50%);
+
+    pointer-events: none;
+}
+
+
+/* ==================================================
+   HUE SLIDER
+   ================================================== */
+
+.cp-hue-label {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    margin: 17px 0 8px;
+
+    font-weight: 600;
+}
+
+.cp-hue {
+    display: block;
+
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 100%;
+    height: 12px;
+
+    margin: 12px 0 22px;
+
+    border-radius: 99px;
+
+    background:
+        linear-gradient(
+            to right,
+            #ff0000,
+            #ffff00,
+            #00ff00,
+            #00ffff,
+            #0000ff,
+            #ff00ff,
+            #ff0000
+        );
+
+    cursor: pointer;
+}
+
+.cp-hue::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+
+    width: 24px;
+    height: 24px;
+
+    background: var(--cp-hue, #0062ff);
+
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+
+    box-shadow: 0 1px 4px #222222;
+}
+
+.cp-hue::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+
+    background: var(--cp-hue, #0062ff);
+
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+}
+
+
+/* ==================================================
+   BASIC SCREEN EYEDROPPER
+   AVAILABLE TO ALL SPOTIFY PLANS
+   ================================================== */
+
+.cp-screen-picker {
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 8px;
+
+    margin: 10px 0 0;
+    padding: 12px 18px;
+
+    border-radius: 14px;
+
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.cp-screen-button {
+    display: inline-flex;
+
+    align-items: center;
+    justify-content: center;
+
+    gap: 10px;
+
+    min-height: 46px;
+    min-width: 240px;
+
+    max-width: 100%;
+
+    padding: 11px 24px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #ffffff;
+
+    color: #555555;
+
+    font-size: 15px;
+    font-weight: bold;
+
+    cursor: pointer;
+}
+
+.cp-screen-button:not(:disabled):hover {
+    background: #eeeeee;
+    color: #333333;
+}
+
+.cp-screen-button:not(:disabled):active {
+    background: #dddddd;
+}
+
+.cp-screen-button svg {
+    flex: 0 0 auto;
+
+    width: 22px;
+    height: 22px;
+}
+
+.cp-screen-button:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+}
+
+.cp-screen-note {
+    margin: 0;
+
+    color: rgba(255, 255, 255, 0.75);
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    text-align: center;
+}
+
+
+/* ==================================================
+   COLOR MODEL INPUTS
+   ================================================== */
+
+.cp-models {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(185px, 1fr));
+
+    gap: 12px;
+
+    min-width: 0;
+}
+
+.cp-hex {
+    grid-column: 1 / -1;
+}
+
+.cp-field {
+    min-width: 0;
+
+    padding: 10px;
+
+    border-radius: 12px;
+
+    background: rgba(0, 0, 0, 0.18);
+}
+
+.cp-field label {
+    display: block;
+
+    margin-bottom: 6px;
+
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.cp-field > div {
+    display: flex;
+
+    min-width: 0;
+
+    gap: 5px;
+}
+
+
+/* SOLID WHITE INPUTS WITH BLACK TEXT */
+
+.cp-field input,
+.cp-url input {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+
+    padding: 9px 12px;
+
+    border: none;
+    border-radius: 10px;
+
+    background: #ffffff;
+
+    color: #000000;
+
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.cp-copy {
+    flex-shrink: 0;
+
+    padding-inline: 9px;
+}
+
+
+/* ==================================================
+   ACTION BUTTONS
+   ================================================== */
+
+.cp-actions {
+    display: flex;
+    flex-wrap: wrap;
+
+    gap: 9px;
+
+    margin-top: 16px;
+}
+
+.cp-main-actions .cp-primary {
+    flex: 1;
+}
+
+
+/* ==================================================
+   INFORMATION AND STATUS MESSAGES
+   ================================================== */
+
+.cp-muted {
+    color: var(--text-secondary);
+
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cp-model-hint {
+    margin: 10px 0;
+}
+
+#cp-status {
+    min-height: 1.2em;
+
+    margin: 12px 0 0;
+
+    font-size: 14px;
+    line-height: 1.4;
+
+    color: white;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* ==================================================
+   IMAGE CHOOSER
+   ================================================== */
+
+.cp-image-actions {
+    margin-top: 0;
+}
+
+.cp-url {
+    display: flex;
+
+    gap: 8px;
+
+    margin: 12px 0;
+}
+
+.cp-url .cp-button {
+    flex-shrink: 0;
+}
+
+
+/* FILE UPLOAD BUTTON */
+
+.cp-upload input {
+    position: absolute;
+
+    inset: 0;
+
+    width: 100%;
+
+    opacity: 0;
+
+    cursor: pointer;
+}
+
+.cp-upload:focus-within {
+    outline: 3px solid var(--green-light);
+}
+
+
+/* ==================================================
+   IMAGE WORKSPACE
+   ================================================== */
+
+.cp-stage {
+    position: relative;
+
+    display: grid;
+    place-items: center;
+
+    min-height: 220px;
+    min-width: 0;
+
+    padding: 12px;
+
+    border: 1px dashed var(--border-medium);
+    border-radius: 14px;
+
+    background: rgba(0, 0, 0, 0.18);
+
+    text-align: center;
+
+    overflow: hidden;
+}
+
+.cp-stage.dragging {
+    outline: 3px solid var(--green-light);
+}
+
+
+/* IMAGE CANVAS */
+
+#cp-canvas {
+    display: block;
+
+    width: auto;
+    height: auto;
+
+    max-width: 100%;
+    max-height: 60vh;
+
+    object-fit: contain;
+
+    cursor: crosshair;
+    touch-action: none;
+
+    background:
+        repeating-conic-gradient(
+            #dddddd 0% 25%,
+            #ffffff 0% 50%
+        )
+        0 0 / 16px 16px;
+}
+
+
+/* ==================================================
+   PIXEL MAGNIFIER
+   ================================================== */
+
+.cp-lens {
+    position: absolute;
+
+    top: 12px;
+    right: 12px;
+
+    display: grid;
+
+    justify-items: center;
+
+    gap: 4px;
+
+    padding: 6px;
+
+    border: 1px solid #ffffff;
+    border-radius: 12px;
+
+    background: #171b21;
+
+    box-shadow: 0 3px 18px #0008;
+
+    pointer-events: none;
+}
+
+#cp-zoom {
+    width: 108px;
+    height: 108px;
+
+    image-rendering: pixelated;
+}
+
+#cp-pixel {
+    color: white;
+
+    font-size: 11px;
+}
+
+
+/* ==================================================
+   FULLSCREEN IMAGE INSPECTION
+   ================================================== */
+
+.cp-stage:fullscreen {
+    background: #111111;
+
+    border: none;
+    border-radius: 0;
+
+    padding: 12px;
+}
+
+.cp-stage:fullscreen #cp-canvas {
+    max-width: 95vw;
+    max-height: 95vh;
+}
+
+
+/* ==================================================
+   SELECTED IMAGE COLOR
+   ================================================== */
+
+.cp-image-swatch {
+    height: 46px;
+
+    border: 1px solid var(--border-medium);
+    border-radius: 10px;
+}
+
+
+/* ==================================================
+   COLOR PALETTE
+   MAXIMUM 16 COLORS
+   ================================================== */
+
+.cp-palette-heading {
+    display: flex;
+
+    align-items: center;
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+}
+
+.cp-palette-heading h2 {
+    margin: 0;
+}
+
+.cp-palette-heading p {
+    margin: 5px 0 0;
+
+    color: rgba(255, 255, 255, 0.72);
+}
+
+#cp-count {
+    font-size: 18px;
+    font-weight: 700;
+
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* PALETTE GRID */
+
+.cp-palette {
+    display: grid;
+
+    grid-template-columns:
+        repeat(auto-fit, minmax(104px, 1fr));
+
+    gap: 10px;
+
+    margin-top: 18px;
+}
+
+
+/* INDIVIDUAL PALETTE ITEM */
+
+.cp-palette-item {
+    min-width: 0;
+
+    border: 1px solid var(--border-medium);
+    border-radius: 12px;
+
+    background: rgba(0, 0, 0, 0.18);
+
+    overflow: hidden;
+}
+
+
+/* COLOR SWATCH */
+
+.cp-palette-color {
+    display: block;
+
+    width: 100%;
+    height: 66px;
+
+    border: 0;
+
+    cursor: pointer;
+}
+
+
+/* COLOR HEX CODE */
+
+.cp-palette-code {
+    display: block;
+
+    padding: 8px 2px;
+
+    font-size: 13px;
+
+    text-align: center;
+}
+
+
+/* INDIVIDUAL PALETTE BUTTONS */
+
+.cp-palette-controls {
+    display: flex;
+
+    gap: 4px;
+
+    padding: 0 5px 5px;
+}
+
+.cp-palette-controls button {
+    flex: 1;
+
+    min-width: 0;
+    min-height: 30px;
+
+    padding: 5px;
+
+    font-size: 11px;
+}
+
+
+/* EMPTY PALETTE */
+
+.cp-empty {
+    grid-column: 1 / -1;
+
+    padding: 22px;
+
+    border: 1px dashed var(--border-medium);
+    border-radius: 12px;
+
+    color: var(--text-muted);
+
+    text-align: center;
+}
+
+
+/* ==================================================
+   KEYBOARD ACCESSIBILITY
+   ================================================== */
+
+.color-picker-page button:focus-visible,
+.color-picker-page input:focus-visible,
+.cp-plane:focus-visible,
+#cp-canvas:focus-visible {
+    outline: 3px solid var(--green-light);
+    outline-offset: 3px;
+}
+
+
+/* ==================================================
+   LARGE DESKTOP SCREENS
+
+   BOTH MODES USE TWO COLUMNS
+
+   LEFT:
+   Color Chooser OR Image Chooser
+
+   RIGHT:
+   Color Models and Action Buttons
+
+   BELOW:
+   Full-width 16-color palette
+   ================================================== */
+
+@media (min-width: 1100px) {
+
+    .color-picker-page .cp-main {
+        width: min(1440px, 96%);
+        max-width: 96%;
+
+        gap: 10px;
+    }
+
+    .cp-heading {
+        padding-top: 14px;
+        padding-bottom: 14px;
+    }
+
+    .cp-heading h1 {
+        font-size: 36px;
+    }
+
+    .cp-heading p {
+        font-size: 15px;
+    }
+
+    #cp-plan {
+        top: 14px;
+    }
+
+    .cp-workspace {
+        grid-template-columns:
+            minmax(0, 1.15fr)
+            minmax(0, 1fr);
+
+        gap: 24px;
+
+        align-items: start;
+    }
+
+    /* Compact mode selector */
+
+    .cp-modes {
+        margin-bottom: 14px;
+    }
+
+    .cp-modes .cp-button {
+        min-height: 42px;
+    }
+
+    /* Color Chooser */
+
+    .cp-visual {
+        height: clamp(180px, 27vh, 280px);
+    }
+
+    .cp-hue-label {
+        margin: 12px 0 6px;
+    }
+
+    .cp-hue {
+        margin: 10px 0 16px;
+    }
+
+    .cp-screen-picker {
+        margin: 8px 0 0;
+
+        padding: 10px 14px;
+    }
+
+    /* Color models: compact vertical list */
+
+    .cp-models {
+        grid-template-columns: minmax(0, 1fr);
+
+        gap: 7px;
+    }
+
+    .cp-field {
+        display: grid;
+
+        grid-template-columns:
+            58px
+            minmax(0, 1fr);
+
+        align-items: center;
+
+        gap: 8px;
+
+        padding: 5px 9px;
+    }
+
+    .cp-field label {
+        margin: 0;
+    }
+
+    .cp-field input,
+    .cp-copy {
+        min-height: 38px;
+    }
+
+    .cp-model-hint {
+        margin: 8px 0;
+
+        font-size: 12px;
+    }
+
+    .cp-main-actions {
+        margin-top: 8px;
+    }
+
+    #cp-status {
+        margin-top: 8px;
+
+        font-size: 12px;
+    }
+
+    /* Image Chooser */
+
+    #cp-image .cp-actions {
+        margin-top: 0;
+    }
+
+    #cp-image .cp-url {
+        margin: 8px 0;
+    }
+
+    #cp-image .cp-stage:not(:fullscreen) {
+        min-height: 145px;
+    }
+
+    #cp-image .cp-stage:not(:fullscreen) #cp-canvas {
+        max-width: 100%;
+
+        max-height: clamp(120px, 30vh, 320px);
+    }
+
+    #cp-image .cp-muted {
+        margin: 7px 0;
+
+        font-size: 12px;
+    }
+
+    .cp-image-swatch {
+        height: 32px;
+    }
+
+    /* 8 palette colors per row */
+
+    .cp-palette {
+        grid-template-columns:
+            repeat(8, minmax(0, 1fr));
+
+        gap: 8px;
+
+        margin-top: 12px;
+    }
+
+    .cp-palette-color {
+        height: 48px;
+    }
+
+    .cp-palette-code {
+        padding: 5px 2px;
+    }
+
+    .cp-palette-actions {
+        margin-top: 10px;
+    }
+
+}
+
+
+/* ==================================================
+   SHORT DESKTOP DISPLAYS
+   REDUCE VERTICAL SCROLLING
+   ================================================== */
+
+@media (max-height: 820px) and (min-width: 700px) {
+
+    .cp-box {
+        padding-top: 13px;
+        padding-bottom: 12px;
+    }
+
+    .cp-heading h1 {
+        font-size: 34px;
+    }
+
+    #cp-plan {
+        top: 13px;
+    }
+
+    .cp-palette-color {
+        height: 42px;
+    }
+
+}
+
+@media (max-height: 800px) and (min-width: 1100px) {
+
+    .cp-main {
+        gap: 8px;
+    }
+
+    .cp-heading p {
+        font-size: 13px;
+    }
+
+    .cp-visual {
+        height: 190px;
+    }
+
+    .cp-modes {
+        margin-bottom: 10px;
+    }
+
+    .cp-screen-picker {
+        padding: 8px;
+    }
+
+    .cp-screen-button {
+        min-height: 40px;
+    }
+
+    .cp-field {
+        padding-block: 4px;
+    }
+
+    .cp-field input,
+    .cp-copy {
+        min-height: 34px;
+
+        padding-block: 6px;
+    }
+
+    .cp-palette-controls button {
+        min-height: 26px;
+    }
+
+}
+
+
+/* ==================================================
+   TABLET
+   ================================================== */
+
+@media (max-width: 1099px) {
+
+    .cp-palette {
+        grid-template-columns:
+            repeat(4, minmax(0, 1fr));
+    }
+
+}
+
+
+/* ==================================================
+   MOBILE
+   ================================================== */
+
+@media (max-width: 680px) {
+
+    .cp-box {
+        padding: 15px;
+    }
+
+    .cp-heading {
+        flex-direction: column;
+
+        gap: 8px;
+    }
+
+    .cp-heading h1 {
+        font-size: 32px;
+    }
+
+    .cp-heading p {
+        font-size: 14px;
+    }
+
+    #cp-plan {
+        position: static;
+    }
+
+    .cp-modes .cp-button {
+        font-size: 14px;
+    }
+
+    .cp-screen-picker {
+        padding: 12px;
+    }
+
+    .cp-screen-button {
+        width: 100%;
+
+        min-width: 0;
+
+        padding: 11px 14px;
+
+        font-size: 14px;
+    }
+
+    .cp-screen-note {
+        font-size: 11px;
+    }
+
+}
+
+
+/* ==================================================
+   SMALL MOBILE SCREENS
+   ================================================== */
+
+@media (max-width: 560px) {
+
+    .cp-workspace {
+        grid-template-columns: minmax(0, 1fr);
+
+        gap: 14px;
+    }
+
+    .cp-modes {
+        grid-template-columns: minmax(0, 1fr);
+
+        gap: 6px;
+    }
+
+    .cp-modes .cp-button:first-child,
+    .cp-modes .cp-button:last-child {
+        border: 0;
+
+        border-radius: 10px;
+    }
+
+    .cp-models {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cp-field {
+        display: grid;
+
+        grid-template-columns:
+            48px
+            minmax(0, 1fr);
+
+        align-items: center;
+
+        gap: 6px;
+    }
+
+    .cp-field label {
+        margin: 0;
+    }
+
+    .cp-palette {
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+    }
+
+    .cp-url {
+        flex-wrap: wrap;
+    }
+
+    .cp-url .cp-button {
+        width: 100%;
+    }
+
+    .cp-lens {
+        top: 5px;
+        right: 5px;
+    }
+
+    #cp-zoom {
+        width: 72px;
+        height: 72px;
+    }
+
+    .color-picker-page .topbar-inner {
+        gap: 8px;
+    }
+
+    .color-picker-page .topbar .secondary-button {
+        width: auto;
+
+        font-size: 12px;
+
+        padding-inline: 9px;
+    }
+
+}
+
+
+/* ==================================================
+   REDUCED MOTION
+   ================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .cp-button {
+        transition: none;
+    }
+
+}
