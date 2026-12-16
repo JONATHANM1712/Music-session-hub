@@ -11,11 +11,11 @@ window.MUSIC_SESSION_PLAN = Object.freeze({
 
   // false = Spotify Free
   // true  = Spotify Premium
-  SPOTIFY_PREMIUM: false,
+  SPOTIFY_PREMIUM: true,
 
   // false = General Premium
   // true  = Premium + Platinum
   // Only active when SPOTIFY_PREMIUM is true.
-  PLATINUM: false
+  PLATINUM: true
 
 });
