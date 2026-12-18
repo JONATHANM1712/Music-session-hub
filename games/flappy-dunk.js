@@ -244,10 +244,10 @@
     set("sound", e.target.checked);
   });
 
-  let best = Math.max(
-    0,
-    Number(get("best", "0")) || 0
-  );
+  const cloud = window.MSHCloud, scoreKey = "flappy-dunk";
+  let best = cloud.bestScore(scoreKey);
+  let scoreRunOwner = cloud.snapshot().user?.uid;
+  cloud.watchBestScores(scores => { best = scores[scoreKey]; $("#best").textContent = best; });
 
   const recentSaved = get("recent", "");
 
@@ -778,6 +778,7 @@
   // ==================================================
 
   function reset() {
+    scoreRunOwner = cloud.snapshot().user?.uid;
     state = "ready";
 
     ball = {
@@ -1036,6 +1037,8 @@
     if (state !== "playing") return;
 
     state = "over";
+    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) cloud.recordBestScore(scoreKey, score);
+    void cloud.flushBestScores();
 
     deathReason = reason;
 
@@ -1729,10 +1732,8 @@
 
     $("#score").textContent = score;
 
-    if (score > best) {
-      best = score;
-
-      set("best", best);
+    if (score > best && scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
+      best = cloud.recordBestScore(scoreKey, score);
 
       $("#best").textContent = best;
 
@@ -2849,6 +2850,7 @@
 
       JSON.stringify({
         version: "5.0",
+        cloudScoreOwner: scoreRunOwner || null,
 
         ball,
         hoops,
@@ -2965,6 +2967,7 @@
         })
       );
 
+      scoreRunOwner = saved.cloudScoreOwner === cloud.snapshot().user?.uid ? saved.cloudScoreOwner : null;
       score = Math.max(
         0,
         Number(saved.score) || 0

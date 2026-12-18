@@ -39,7 +39,10 @@
     } catch (_) { /* Audio is optional. */ }
   }
 
-  let best = Math.max(0, Number(safeGet("msh.flappybird.best", "0")) || 0);
+  const cloud = window.MSHCloud, scoreKey = "flappy-bird";
+  let best = cloud.bestScore(scoreKey);
+  let scoreRunOwner = cloud.snapshot().user?.uid;
+  cloud.watchBestScores(scores => { best = scores[scoreKey]; $("#best").textContent = best; });
   const recentSaved = safeGet("msh.flappybird.recent", "");
   let recent = recentSaved === "" ? null : Math.max(0, Number(recentSaved) || 0);
   $("#best").textContent = best;
@@ -71,6 +74,7 @@
     $("#overlay").hidden = false;
   }
   function reset() {
+    scoreRunOwner = cloud.snapshot().user?.uid;
     state = "ready";
     bird = { x: 76, y: 210, vy: 0 };
     pipes = [];
@@ -99,6 +103,8 @@
   function over() {
     if (state !== "playing") return;
     state = "over";
+    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) cloud.recordBestScore(scoreKey, score);
+    void cloud.flushBestScores();
     recent = score; // LAST COMPLETED GAME (including a score of zero).
     safeSet("msh.flappybird.recent", recent);
     $("#recent").textContent = recent;
@@ -123,9 +129,8 @@
         score++;
         $("#score").textContent = score;
         play("point");
-        if (score > best) {
-          best = score;
-          safeSet("msh.flappybird.best", best);
+        if (score > best && scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
+          best = cloud.recordBestScore(scoreKey, score);
           $("#best").textContent = best;
         }
       }
@@ -141,7 +146,7 @@
       return;
     }
     if (frame % 30 === 0) {
-      safeSet("msh.flappybird.run", JSON.stringify({ bird, pipes, score, frame }));
+      safeSet("msh.flappybird.run", JSON.stringify({ bird, pipes, score, frame, cloudScoreOwner: scoreRunOwner || null }));
     }
   }
 
@@ -224,6 +229,7 @@
   try {
     const saved = JSON.parse(previousRun);
     if (saved && saved.bird && Array.isArray(saved.pipes)) {
+      scoreRunOwner = saved.cloudScoreOwner === cloud.snapshot().user?.uid ? saved.cloudScoreOwner : null;
       bird = saved.bird;
       pipes = saved.pipes;
       score = Math.max(0, Number(saved.score) || 0);

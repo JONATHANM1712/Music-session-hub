@@ -232,6 +232,7 @@
 
 </style>
   <link rel="stylesheet" href="daily-check-in.css">
+  <link rel="stylesheet" href="Cloud Sync/account.css">
 </head>
 
 
@@ -617,6 +618,7 @@
         </p>
 
 
+        <div id="msh-account-slot" class="msh-account-slot"></div>
         <div class="hero-actions">
 
           <a
@@ -1777,7 +1779,7 @@ if (gamesNavLink) {
 const isPremium =
     window.MUSIC_SESSION_PLAN?.SPOTIFY_PREMIUM === true;
 
-if (category === "games" && !isPremium) {
+if (category === "games" && (!isPremium || !window.MSHCloud?.snapshot().ready)) {
     category = "tools";
 }      
 
@@ -2008,6 +2010,10 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+  <script defer src="Cloud Sync/firebase-config.js"></script>
+  <script defer src="Cloud Sync/cloud-sync.js"></script>
+  <script defer src="Cloud Sync/account-ui.js"></script>
+  <script defer src="Cloud Sync/dashboard-account-gate.js"></script>
   <script defer src="daily-check-in.js"></script>
 </body>
 

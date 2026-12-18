@@ -184,6 +184,9 @@
 
   const rec = k =>
     runMode + '.' + k;
+  const cloud = window.MSHCloud;
+  const scoreKey = () => 'no-spike-touch-' + runMode;
+  cloud.watchBestScores(() => { $('#best').textContent = Math.max(score, cloud.bestScore(scoreKey())); });
 
   function ui() {
     $('#score').textContent = score;
@@ -194,7 +197,7 @@
     $('#best').textContent =
       Math.max(
         score,
-        +get(rec('best'), 0) || 0
+        cloud.bestScore(scoreKey())
       );
 
     $('#light').hidden = !isCave();
@@ -211,13 +214,8 @@
   function save() {
     set(rec('recent'), score);
 
-    set(
-      rec('best'),
-      Math.max(
-        score,
-        +get(rec('best'), 0) || 0
-      )
-    );
+    cloud.recordBestScore(scoreKey(), score);
+    void cloud.flushBestScores();
   }
 
   // POLYGON RENDERER

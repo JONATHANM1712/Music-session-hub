@@ -20,19 +20,15 @@
     {id:"ring",label:"Circles",names:art.names.map(n=>n+" Ring")},
     {id:"background",label:"Backgrounds",names:art.scenes.map(s=>s[0])}
   ];
-  const selected=Object.fromEntries(categories.map(g=>[g.id,clamp(Math.floor(num(g.id,0)),0,g.names.length-1)]));
-  // Match the existing games: one tap unlocks AND equips.
-  // Preserve previously equipped cosmetics when migrating old saves.
-  const unlocked=Object.fromEntries(categories.map(g=>{
-    let saved=[];
-    try{const value=JSON.parse(get(g.id+".unlocked","[]"));if(Array.isArray(value))saved=value;}catch{}
-    const items=new Set([0,selected[g.id],...saved.filter(i=>Number.isInteger(i)&&i>=0&&i<g.names.length)]);
-    put(g.id+".unlocked",JSON.stringify([...items]));
-    return [g.id,items];
-  }));
+  const game="circle-"+mode;
+  const cloud=window.MSHCloud;
+  const localSelected=g=>clamp(Math.floor(num(g.id,0)),0,g.names.length-1);
+  const selected=Object.fromEntries(categories.map(g=>[g.id,cloud.isOwned(game,g.id,localSelected(g))?localSelected(g):0]));
+  const unlocked=Object.fromEntries(categories.map(g=>[g.id,new Set(cloud.ownedIds(game,g.id))]));
   function skinStatus(id,i){return selected[id]===i?"Equipped":unlocked[id].has(i)?"Equip":"🔒 Unlock";}
   let active=categories[0].id;
-  let best=Math.max(0,num("best",0)),recent=get("recent","")===""?null:num("recent",0);
+  let best=cloud.bestScore(game),recent=get("recent","")===""?null:num("recent",0);
+  cloud.watchBestScores(scores=>{best=scores[game];$("best").textContent=best;});
   $("sound").checked=get("sound","true")==="true";
   $("volume").value=clamp(num("volume",65),0,100);
   $("sound").onchange=()=>put("sound",$("sound").checked);
@@ -79,9 +75,16 @@
     g.names.forEach((name,i)=>{const b=document.createElement("button");b.className="msh-skin-card";b.type="button";b.setAttribute("aria-pressed",String(selected[g.id]===i));b.title=name;
       const cv=document.createElement("canvas");cv.width=84;cv.height=62;cv.setAttribute("aria-hidden","true");drawPreview(g.id,i,cv);
       const label=document.createElement("span");label.textContent=name;const status=document.createElement("small");status.textContent=skinStatus(g.id,i);b.append(cv,label,status);
-      b.onclick=()=>{unlocked[g.id].add(i);put(g.id+".unlocked",JSON.stringify([...unlocked[g.id]]));selected[g.id]=i;put(g.id,i);$("skin-count").textContent=unlocked[g.id].size+" / "+g.names.length+" unlocked";for(const [j,el] of [...grid.children].entries()){el.setAttribute("aria-pressed",String(j===i));el.querySelector("small").textContent=skinStatus(g.id,j);}};grid.append(b);});
+      b.onclick=async()=>{b.disabled=true;try{if(!cloud.isOwned(game,g.id,i))await cloud.unlock(game,g.id,i);selected[g.id]=i;put(g.id,i);renderSkins();}catch(e){alert("Unable to unlock: "+e.message);b.disabled=false;}};grid.append(b);});
   }
   renderTabs();renderSkins();
+  cloud.subscribe(()=>{
+    for(const g of categories){
+      unlocked[g.id]=new Set(cloud.ownedIds(game,g.id));
+      selected[g.id]=cloud.isOwned(game,g.id,localSelected(g))?localSelected(g):0;
+    }
+    renderSkins();
+  });
   let state="ready",score=0,travel=0,elapsed=0,player={y:H/2,vy:0},gates=[],encountered=0,passed=0,misses=0;
   let path=[],flash=[],last=0,acc=0,seed=1;
   function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
@@ -119,7 +122,7 @@
     reset();state="running";last=0;acc=0;$("overlay").hidden=true;sfx("swoosh");canvas.focus({preventScroll:true});ui();
   }
   function finish(reason){
-    if(state!=="running")return;state="over";recent=score;best=Math.max(best,score);put("recent",recent);put("best",best);
+    if(state!=="running")return;state="over";recent=score;best=cloud.recordBestScore(game,Math.max(0,score));put("recent",recent);void cloud.flushBestScores();
     sfx("hit");setTimeout(()=>{if(state==="over")sfx("die");},120);
     overlay("Game Over",reason+" • Score "+score,"Play again");ui();
   }

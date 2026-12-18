@@ -65,7 +65,7 @@ body.music-game-page.doodle-jump-page.premium-access::before {
   background-size: cover;
   background-repeat: no-repeat;
 
-  filter: blur(20px);
+  filter: blur(30px);
 
   z-index: -1;
   pointer-events: none;

@@ -1,0 +1,345 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function validProgress(p) {
+      return p.keys().hasAll(['day','lastDay','total','streak','longest','legacy'])
+        && p.keys().hasOnly(['day','lastDay','total','streak','longest','legacy'])
+        && p.legacy is bool
+        && p.day is int && p.day >= 1 && p.day <= 7
+        && p.lastDay is int && p.lastDay >= 0
+        && p.total is int && p.total >= p.day
+        && p.streak is int && p.streak >= 1 && p.streak <= p.total
+        && p.longest is int && p.longest >= p.streak && p.longest <= p.total;
+    }
+    // Server validates the calendar day in UTC+7 (Asia/Jakarta).
+    function today(d) {
+      return request.time.toMillis() + 25200000 >= d * 86400000
+        && request.time.toMillis() + 25200000 < (d + 1) * 86400000;
+    }
+    function validFirst(p) {
+      // First-day claim OR explicit legacy import. Legacy history is unverifiable.
+      return validProgress(p) && p.total == p.day && p.streak == 1 && p.longest == 1
+        && ((p.legacy == false && p.day == 1 && today(p.lastDay))
+          || (p.legacy == true && request.time.toMillis() + 25200000 >= p.lastDay * 86400000));
+    }
+    function nextProgress(p, old) {
+      let nextStreak = p.lastDay == old.lastDay + 1 ? old.streak + 1 : 1;
+      return validProgress(p) && p.legacy == false && today(p.lastDay) && p.lastDay > old.lastDay
+        && p.total == old.total + 1
+        && p.day == (old.day == 7 ? 1 : old.day + 1)
+        && p.streak == nextStreak
+        && p.longest == (old.longest > nextStreak ? old.longest : nextStreak);
+    }
+    match /users/{uid}/sync/checkin {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validFirst(request.resource.data);
+      allow update: if owner(uid) && nextProgress(request.resource.data, resource.data);
+    }
+    function validUnlocks(p) {
+      return p.keys().hasAll(['items']) && p.keys().hasOnly(['items'])
+        && p.items is list && p.items.size() <= 263
+        && p.items.toSet().size() == p.items.size()
+        && p.items.hasOnly([
+          'flappy-bird:bird:1',
+          'flappy-bird:bird:2',
+          'flappy-bird:bird:3',
+          'flappy-bird:bird:4',
+          'flappy-bird:bird:5',
+          'flappy-bird:bird:6',
+          'flappy-bird:bird:7',
+          'flappy-bird:bird:8',
+          'flappy-bird:bird:9',
+          'flappy-bird:bird:10',
+          'flappy-bird:bird:11',
+          'flappy-bird:bird:12',
+          'flappy-bird:bird:13',
+          'flappy-bird:bird:14',
+          'flappy-bird:bird:15',
+          'flappy-bird:bird:16',
+          'flappy-bird:bird:17',
+          'flappy-bird:bird:18',
+          'flappy-bird:bird:19',
+          'flappy-bird:pipe:1',
+          'flappy-bird:pipe:2',
+          'flappy-bird:pipe:3',
+          'flappy-bird:pipe:4',
+          'flappy-bird:pipe:5',
+          'flappy-bird:pipe:6',
+          'flappy-bird:pipe:7',
+          'flappy-bird:pipe:8',
+          'flappy-bird:pipe:9',
+          'flappy-bird:pipe:10',
+          'flappy-bird:pipe:11',
+          'flappy-bird:pipe:12',
+          'flappy-bird:pipe:13',
+          'flappy-bird:pipe:14',
+          'flappy-bird:pipe:15',
+          'flappy-bird:pipe:16',
+          'flappy-bird:pipe:17',
+          'flappy-bird:pipe:18',
+          'flappy-bird:pipe:19',
+          'flappy-bird:pipe:20',
+          'flappy-bird:pipe:21',
+          'flappy-bird:pipe:22',
+          'flappy-bird:pipe:23',
+          'flappy-bird:pipe:24',
+          'flappy-bird:pipe:25',
+          'flappy-bird:pipe:26',
+          'flappy-bird:pipe:27',
+          'flappy-bird:pipe:28',
+          'flappy-bird:pipe:29',
+          'flappy-bird:background:1',
+          'flappy-bird:background:2',
+          'flappy-bird:background:3',
+          'flappy-bird:background:4',
+          'flappy-bird:background:5',
+          'flappy-bird:background:6',
+          'flappy-bird:background:7',
+          'flappy-bird:background:8',
+          'flappy-bird:background:9',
+          'flappy-dunk:ball:baseball',
+          'flappy-dunk:ball:beach',
+          'flappy-dunk:ball:black-gold',
+          'flappy-dunk:ball:bowling',
+          'flappy-dunk:ball:brain',
+          'flappy-dunk:ball:diamond',
+          'flappy-dunk:ball:disc',
+          'flappy-dunk:ball:eight-ball',
+          'flappy-dunk:ball:eyeball',
+          'flappy-dunk:ball:fire',
+          'flappy-dunk:ball:galaxy',
+          'flappy-dunk:ball:holiday',
+          'flappy-dunk:ball:lifebuoy',
+          'flappy-dunk:ball:lime',
+          'flappy-dunk:ball:midnight',
+          'flappy-dunk:ball:moon',
+          'flappy-dunk:ball:ocean',
+          'flappy-dunk:ball:pizza',
+          'flappy-dunk:ball:planet',
+          'flappy-dunk:ball:poker',
+          'flappy-dunk:ball:rainbow',
+          'flappy-dunk:ball:rose',
+          'flappy-dunk:ball:scarlet',
+          'flappy-dunk:ball:smile',
+          'flappy-dunk:ball:snow',
+          'flappy-dunk:ball:soccer',
+          'flappy-dunk:ball:spiral',
+          'flappy-dunk:ball:sunshine',
+          'flappy-dunk:ball:tennis',
+          'flappy-dunk:ball:tiger',
+          'flappy-dunk:ball:violet',
+          'flappy-dunk:ball:volleyball',
+          'flappy-dunk:ball:watermelon',
+          'flappy-dunk:ball:yin-yang',
+          'flappy-dunk:hoop:cheese',
+          'flappy-dunk:hoop:copper',
+          'flappy-dunk:hoop:galaxy',
+          'flappy-dunk:hoop:ice',
+          'flappy-dunk:hoop:lime',
+          'flappy-dunk:hoop:midnight',
+          'flappy-dunk:hoop:neon',
+          'flappy-dunk:hoop:ocean',
+          'flappy-dunk:hoop:orange',
+          'flappy-dunk:hoop:rainbow',
+          'flappy-dunk:hoop:rose',
+          'flappy-dunk:hoop:smile',
+          'flappy-dunk:hoop:snow',
+          'flappy-dunk:hoop:sunshine',
+          'flappy-dunk:hoop:violet',
+          'flappy-dunk:background:candy',
+          'flappy-dunk:background:dawn',
+          'flappy-dunk:background:desert',
+          'flappy-dunk:background:forest',
+          'flappy-dunk:background:ice',
+          'flappy-dunk:background:mint',
+          'flappy-dunk:background:night',
+          'flappy-dunk:background:ocean',
+          'flappy-dunk:background:space',
+          'flappy-dunk:background:storm',
+          'flappy-dunk:background:sunset',
+          'doodle-jump:character:1',
+          'doodle-jump:character:2',
+          'doodle-jump:character:3',
+          'doodle-jump:character:4',
+          'doodle-jump:character:5',
+          'doodle-jump:character:6',
+          'doodle-jump:background:1',
+          'doodle-jump:background:2',
+          'doodle-jump:background:3',
+          'doodle-jump:background:4',
+          'doodle-jump:background:5',
+          'doodle-jump:background:6',
+          'doodle-jump:background:7',
+          'doodle-jump:background:8',
+          'no-spike-touch:caveBird:1',
+          'no-spike-touch:caveBird:2',
+          'no-spike-touch:caveBird:3',
+          'no-spike-touch:caveBird:4',
+          'no-spike-touch:caveBird:5',
+          'no-spike-touch:caveBird:6',
+          'no-spike-touch:caveBird:7',
+          'no-spike-touch:caveBird:8',
+          'no-spike-touch:caveBird:9',
+          'no-spike-touch:caveBird:10',
+          'no-spike-touch:caveBird:11',
+          'no-spike-touch:caveBird:12',
+          'no-spike-touch:caveBird:13',
+          'no-spike-touch:caveBird:14',
+          'no-spike-touch:caveBird:15',
+          'no-spike-touch:caveBird:16',
+          'no-spike-touch:caveBird:17',
+          'no-spike-touch:caveBird:18',
+          'no-spike-touch:caveBird:19',
+          'stack-up:block:1',
+          'stack-up:block:2',
+          'stack-up:block:3',
+          'stack-up:block:4',
+          'stack-up:block:5',
+          'stack-up:block:6',
+          'stack-up:block:7',
+          'stack-up:block:8',
+          'stack-up:block:9',
+          'stack-up:block:10',
+          'stack-up:block:11',
+          'stack-up:block:12',
+          'stack-up:block:13',
+          'stack-up:block:14',
+          'stack-up:block:15',
+          'stack-up:block:16',
+          'stack-up:block:17',
+          'stack-up:block:18',
+          'stack-up:block:19',
+          'stack-up:block:20',
+          'stack-up:block:21',
+          'circle-jump:ring:1',
+          'circle-jump:ring:2',
+          'circle-jump:ring:3',
+          'circle-jump:ring:4',
+          'circle-jump:ring:5',
+          'circle-jump:ring:6',
+          'circle-jump:ring:7',
+          'circle-jump:ring:8',
+          'circle-jump:ring:9',
+          'circle-jump:ring:10',
+          'circle-jump:ring:11',
+          'circle-jump:ring:12',
+          'circle-jump:ring:13',
+          'circle-jump:ring:14',
+          'circle-jump:ring:15',
+          'circle-jump:ring:16',
+          'circle-jump:ring:17',
+          'circle-jump:ring:18',
+          'circle-jump:ring:19',
+          'circle-jump:ring:20',
+          'circle-jump:ring:21',
+          'circle-jump:ring:22',
+          'circle-jump:ring:23',
+          'circle-jump:ring:24',
+          'circle-jump:ring:25',
+          'circle-jump:ring:26',
+          'circle-jump:ring:27',
+          'circle-jump:ring:28',
+          'circle-jump:ring:29',
+          'circle-jump:background:1',
+          'circle-jump:background:2',
+          'circle-jump:background:3',
+          'circle-jump:background:4',
+          'circle-jump:background:5',
+          'circle-jump:background:6',
+          'circle-jump:background:7',
+          'circle-jump:background:8',
+          'circle-jump:background:9',
+          'circle-jump:background:10',
+          'circle-jump:background:11',
+          'circle-pass:character:1',
+          'circle-pass:character:2',
+          'circle-pass:character:3',
+          'circle-pass:character:4',
+          'circle-pass:character:5',
+          'circle-pass:character:6',
+          'circle-pass:character:7',
+          'circle-pass:character:8',
+          'circle-pass:character:9',
+          'circle-pass:character:10',
+          'circle-pass:character:11',
+          'circle-pass:character:12',
+          'circle-pass:character:13',
+          'circle-pass:character:14',
+          'circle-pass:character:15',
+          'circle-pass:character:16',
+          'circle-pass:character:17',
+          'circle-pass:character:18',
+          'circle-pass:character:19',
+          'circle-pass:character:20',
+          'circle-pass:character:21',
+          'circle-pass:character:22',
+          'circle-pass:character:23',
+          'circle-pass:character:24',
+          'circle-pass:gate:1',
+          'circle-pass:gate:2',
+          'circle-pass:gate:3',
+          'circle-pass:gate:4',
+          'circle-pass:gate:5',
+          'circle-pass:gate:6',
+          'circle-pass:gate:7',
+          'circle-pass:gate:8',
+          'circle-pass:gate:9',
+          'circle-pass:gate:10',
+          'circle-pass:gate:11',
+          'circle-pass:gate:12',
+          'circle-pass:gate:13',
+          'circle-pass:gate:14',
+          'circle-pass:gate:15',
+          'circle-pass:gate:16',
+          'circle-pass:gate:17',
+          'circle-pass:gate:18',
+          'circle-pass:gate:19',
+          'circle-pass:background:1',
+          'circle-pass:background:2',
+          'circle-pass:background:3',
+          'circle-pass:background:4',
+          'circle-pass:background:5',
+          'circle-pass:background:6',
+          'circle-pass:background:7',
+          'circle-pass:background:8',
+          'circle-pass:background:9'
+        ]);
+    }
+    match /users/{uid}/sync/unlocks {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validUnlocks(request.resource.data);
+      allow update: if owner(uid) && validUnlocks(request.resource.data)
+        && request.resource.data.items.hasAll(resource.data.items);
+    }
+    // Account-specific best records: absent document means all scores are zero.
+    function validBestScores(p) {
+      return p.keys().hasAll(['flappy-bird', 'flappy-dunk', 'doodle-jump', 'no-spike-touch-classic', 'no-spike-touch-cave', 'stack-up', 'circle-jump', 'circle-pass'])
+        && p.keys().hasOnly(['flappy-bird', 'flappy-dunk', 'doodle-jump', 'no-spike-touch-classic', 'no-spike-touch-cave', 'stack-up', 'circle-jump', 'circle-pass'])
+        && p['flappy-bird'] is int && p['flappy-bird'] >= 0 && p['flappy-bird'] <= 9007199254740991
+        && p['flappy-dunk'] is int && p['flappy-dunk'] >= 0 && p['flappy-dunk'] <= 9007199254740991
+        && p['doodle-jump'] is int && p['doodle-jump'] >= 0 && p['doodle-jump'] <= 9007199254740991
+        && p['no-spike-touch-classic'] is int && p['no-spike-touch-classic'] >= 0 && p['no-spike-touch-classic'] <= 9007199254740991
+        && p['no-spike-touch-cave'] is int && p['no-spike-touch-cave'] >= 0 && p['no-spike-touch-cave'] <= 9007199254740991
+        && p['stack-up'] is int && p['stack-up'] >= 0 && p['stack-up'] <= 9007199254740991
+        && p['circle-jump'] is int && p['circle-jump'] >= 0 && p['circle-jump'] <= 9007199254740991
+        && p['circle-pass'] is int && p['circle-pass'] >= 0 && p['circle-pass'] <= 9007199254740991;
+    }
+    match /users/{uid}/sync/bestScores {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validBestScores(request.resource.data);
+      allow update: if owner(uid) && validBestScores(request.resource.data)
+        && request.resource.data['flappy-bird'] >= resource.data['flappy-bird']
+        && request.resource.data['flappy-dunk'] >= resource.data['flappy-dunk']
+        && request.resource.data['doodle-jump'] >= resource.data['doodle-jump']
+        && request.resource.data['no-spike-touch-classic'] >= resource.data['no-spike-touch-classic']
+        && request.resource.data['no-spike-touch-cave'] >= resource.data['no-spike-touch-cave']
+        && request.resource.data['stack-up'] >= resource.data['stack-up']
+        && request.resource.data['circle-jump'] >= resource.data['circle-jump']
+        && request.resource.data['circle-pass'] >= resource.data['circle-pass'];
+    }
+    // All unspecified reads/writes and deletions are denied.
+  }
+}

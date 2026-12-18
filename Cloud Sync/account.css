@@ -1,0 +1,13 @@
+/* New account controls only. Existing shared style.css stays untouched. */
+.msh-account {display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:flex-end;
+  padding:10px 14px;margin:10px auto;max-width:100%;font-family:Rubik,sans-serif;color:#fff;
+  background:rgba(17,24,31,.76);border:1px solid rgba(255,255,255,.2);border-radius:14px;backdrop-filter:blur(14px)}
+.msh-account button,.msh-login-button {font:inherit;font-weight:600;padding:9px 13px;border-radius:9px;
+  border:1px solid #ddd;background:#fff;color:#171717;cursor:pointer}
+.msh-account button:disabled,.msh-login-button:disabled {opacity:.65;cursor:wait}
+.msh-account-status {overflow-wrap:anywhere;flex:1 1 180px;font-size:13px;text-align:left}
+.msh-account-message {flex:1 1 100%;font-size:12px;color:#fff;overflow-wrap:anywhere}
+#msh-login-required[hidden],#msh-login-required button[hidden],.msh-account [hidden] {display:none!important}
+#msh-login-required {background:#5c0000;color:#fff}
+#msh-login-required .msh-login-button {margin:8px 0 14px}
+.msh-account-slot {margin:12px 0}

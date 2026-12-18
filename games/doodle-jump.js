@@ -91,7 +91,6 @@
 
   const KEY = {
     settings: 'msh.doodlejump.settings',
-    best: 'msh.doodlejump.height.best',
     recent: 'msh.doodlejump.height.recent',
     run: 'msh.doodlejump.height.run'
   };
@@ -154,10 +153,10 @@
     100
   );
 
-  let best = Math.max(
-    0,
-    Number(storage.get(KEY.best, 0)) || 0
-  );
+  const cloud = window.MSHCloud, scoreKey = "doodle-jump";
+  let best = cloud.bestScore(scoreKey);
+  let scoreRunOwner = cloud.snapshot().user?.uid;
+  cloud.watchBestScores(scores => { best = scores[scoreKey]; el('best').textContent = best; });
 
   let recent = storage.get(KEY.recent, null);
 
@@ -629,6 +628,7 @@
   // ==================================================
 
   function resetWorld() {
+    scoreRunOwner = cloud.snapshot().user?.uid;
     stopFlightAudio();
 
     mode = 'ready';
@@ -687,7 +687,7 @@
     storage.put(KEY.run, {
       version: 6,
       score,
-      best,
+      cloudScoreOwner: scoreRunOwner || null,
       player,
       platforms,
       cameraY,
@@ -726,10 +726,7 @@
       Math.floor(Number(saved.highAltitude) || 0)
     );
 
-    best = Math.max(
-      best,
-      Number(saved.best) || 0
-    );
+    scoreRunOwner = saved.cloudScoreOwner === cloud.snapshot().user?.uid ? saved.cloudScoreOwner : null;
 
     player = saved.player;
     platforms = saved.platforms;
@@ -748,8 +745,8 @@
         ? saved.flight
         : null;
 
-    recordAtStart =
-      Number(saved.recordAtStart) || 0;
+    recordAtStart = scoreRunOwner && Number.isSafeInteger(saved.recordAtStart)
+      ? Math.max(0,saved.recordAtStart) : best;
 
     mode = 'paused';
 
@@ -845,15 +842,11 @@
     pressed.left = false;
     pressed.right = false;
 
-    const isRecord =
-      score > recordAtStart &&
-      score > 0;
+    const eligible = scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid;
+    const isRecord = eligible && score > recordAtStart && score > 0;
 
-    if (score > best) {
-      best = score;
-    }
-
-    storage.put(KEY.best, best);
+    if (eligible) best = cloud.recordBestScore(scoreKey, score);
+    void cloud.flushBestScores();
 
     refreshScore();
     flightBadge();
@@ -1163,9 +1156,8 @@
     );
 
     if (score !== previousScore) {
-      if (score > best) {
-        best = score;
-        storage.put(KEY.best, best);
+      if (score > best && scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
+        best = cloud.recordBestScore(scoreKey, score);
       }
 
       refreshScore();

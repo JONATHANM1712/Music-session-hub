@@ -1,74 +1,32 @@
 (() => {
     "use strict";
 
-    const STORAGE_KEY = "musicSessionDailyCheckIn";
     const TOTAL_DAYS = 7;
-
-    function getToday() {
-        const now = new Date();
-
-        return [
-            now.getFullYear(),
-            String(now.getMonth() + 1).padStart(2, "0"),
-            String(now.getDate()).padStart(2, "0")
-        ].join("-");
-    }
-
-    function loadProgress() {
-        try {
-            const data = JSON.parse(
-                localStorage.getItem(STORAGE_KEY) || "null"
-            );
-
-            if (
-                data &&
-                Number.isInteger(data.day) &&
-                data.day >= 0 &&
-                data.day <= TOTAL_DAYS
-            ) {
-                return data;
-            }
-        } catch (error) {
-            console.warn("Daily Check-In:", error);
-        }
-
-        return {
-            day: 0,
-            lastDate: ""
-        };
-    }
-
-    function saveProgress(progress) {
-        try {
-            localStorage.setItem(
-                STORAGE_KEY,
-                JSON.stringify(progress)
-            );
-
-            return true;
-        } catch (error) {
-            console.error("Daily Check-In:", error);
-            return false;
-        }
+    const cloud = window.MSHCloud;
+    if (!cloud) return;
+    let dismissedOn = -1;
+    let accountId = null;
+    function removeDialog() {
+        const dialog = document.getElementById("dailyCheckInDialog");
+        if (dialog) { dialog.close(); dialog.remove(); }
     }
 
     function showDailyCheckIn() {
-        if (document.getElementById("dailyCheckInDialog")) {
-            return;
-        }
-
-        const progress = loadProgress();
-        const today = getToday();
-
-        if (progress.lastDate === today) {
+        const { user, ready, connected, checkin: progress } = cloud.snapshot();
+        const today = cloud.dayNumber();
+        if (!user || !ready || !connected || dismissedOn === today || progress.lastDay >= today) {
             return;
         }
 
         const nextDay = (progress.day % TOTAL_DAYS) + 1;
+        const existing = document.getElementById("dailyCheckInDialog");
+        if (existing?.dataset.nextDay === String(nextDay)) return;
+        if (existing) removeDialog();
 
         const dialog = document.createElement("dialog");
 
         dialog.id = "dailyCheckInDialog";
+        dialog.dataset.nextDay = String(nextDay);
         dialog.className = "daily-check-in-dialog";
         dialog.setAttribute(
             "aria-labelledby",
@@ -126,66 +84,40 @@
             <button type="button" id="dciClaim">
                 Check In — Day ${nextDay}
             </button>
+            <button type="button" id="dciLater" class="msh-login-button" style="margin-top:10px">Later</button>
 
             <small class="dci-footer">
-                Next check-in available at midnight.
+                Next check-in available at midnight (WIB).
             </small>
         `;
 
         document.body.appendChild(dialog);
 
-        dialog.addEventListener("cancel", event => {
-            event.preventDefault();
-        });
-
-        document.getElementById("dciClaim")
-            .addEventListener("click", () => {
-
-                const current = loadProgress();
-                const claimDate = getToday();
-
-                if (current.lastDate === claimDate) {
-                    dialog.close();
-                    dialog.remove();
-                    return;
-                }
-
-                const saved = saveProgress({
-                    day: (current.day % TOTAL_DAYS) + 1,
-                    lastDate: claimDate
-                });
-
-                if (!saved) {
-                    alert("Unable to save check-in progress.");
-                    return;
-                }
-
-                dialog.close();
-                dialog.remove();
-            });
-
+        function dismiss() { dismissedOn = cloud.dayNumber(); removeDialog(); }
+        dialog.addEventListener("cancel", event => { event.preventDefault(); dismiss(); });
+        dialog.querySelector("#dciLater").onclick = dismiss;
+        dialog.querySelector("#dciClaim").onclick = async () => {
+            const button = dialog.querySelector("#dciClaim");
+            button.disabled = true;
+            try { await cloud.claim(); removeDialog(); }
+            catch (error) {
+                button.disabled = false;
+                alert("Unable to check in: " + error.message);
+            }
+        };
         dialog.showModal();
     }
 
-    function initialize() {
-        showDailyCheckIn();
-
-        console.info("Daily Check-In initialized.");
-
-        window.addEventListener(
-            "pageshow",
-            showDailyCheckIn
-        );
-    }
-
-    if (document.readyState === "loading") {
-        document.addEventListener(
-            "DOMContentLoaded",
-            initialize,
-            { once: true }
-        );
-    } else {
-        initialize();
-    }
-
+    cloud.subscribe(({user, ready, connected, checkin}) => {
+        if(accountId !== user?.uid) {
+            accountId = user?.uid;
+            dismissedOn = -1;
+            removeDialog();
+        }
+        if(!ready || !connected || checkin.lastDay >= cloud.dayNumber()) removeDialog();
+        else showDailyCheckIn();
+    });
+    window.addEventListener("pageshow", showDailyCheckIn);
+    window.addEventListener("focus", showDailyCheckIn);
+    setInterval(showDailyCheckIn, 60000);
 })();

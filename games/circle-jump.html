@@ -10,7 +10,11 @@
   <link rel="stylesheet" href="customization.css">
   <script src="../spotify-plan.js"></script>
   <script src="circle-art.js" defer></script>
-  <script src="premium-gate.js" defer></script>
+    <link rel="stylesheet" href="../Cloud Sync/account.css">
+  <script src="../Cloud Sync/firebase-config.js" defer></script>
+  <script src="../Cloud Sync/cloud-sync.js" defer></script>
+  <script src="../Cloud Sync/account-ui.js" defer></script>
+<script src="premium-gate.js" defer></script>
 </head>
 <body class="music-game-page circle-game" data-circle-mode="jump">
   <main id="game-content" hidden>
@@ -28,6 +32,7 @@
       <a href="circle-pass.html">🪽 Circle Pass</a>
     </nav>
     <div class="game-main-content">
+    <div id="msh-account-slot" class="msh-account-slot"></div>
       <header class="game-header"><a href="../index.html#games">← Back to Games</a><h1>Circle Jump</h1></header>
       <div class="game-layout">
         <section class="game" aria-label="Circle Jump playfield">

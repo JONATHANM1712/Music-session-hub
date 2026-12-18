@@ -46,7 +46,7 @@
       background-size: cover;
       background-repeat: no-repeat;
 
-      filter: blur(20px);
+      filter: blur(30px);
 
       z-index: -1;
       pointer-events: none;
@@ -84,7 +84,11 @@
 
   <!-- Premium Access Gate -->
   <script src="flappy-dunk-skins.js" defer></script>
-  <script src="premium-gate.js" defer></script>
+    <link rel="stylesheet" href="../Cloud Sync/account.css">
+  <script src="../Cloud Sync/firebase-config.js" defer></script>
+  <script src="../Cloud Sync/cloud-sync.js" defer></script>
+  <script src="../Cloud Sync/account-ui.js" defer></script>
+<script src="premium-gate.js" defer></script>
 
   <style>
 
@@ -220,6 +224,7 @@
       <a href="circle-pass.html">🪽 Circle Pass</a>
     </nav>
     <div class="game-main-content">
+    <div id="msh-account-slot" class="msh-account-slot"></div>
 
 
     <!-- Header -->

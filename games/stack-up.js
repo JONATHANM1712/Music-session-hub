@@ -273,6 +273,9 @@
     placed * CFG.speedGain
   );
 
+  const cloud = window.MSHCloud, scoreKey = 'stack-up';
+  cloud.watchBestScores(() => { $('#best').textContent = Math.max(score, cloud.bestScore(scoreKey)); });
+
   function ui() {
     $('#score').textContent = score;
     $('#stack-points').textContent = score;
@@ -281,7 +284,7 @@
       get('recent', 0);
 
     $('#best').textContent =
-      Math.max(score, +get('best', 0) || 0);
+      Math.max(score, cloud.bestScore(scoreKey));
   }
 
   function reset() {
@@ -375,17 +378,15 @@
   function save() {
     set('recent', score);
 
-    set(
-      'best',
-      Math.max(score, +get('best', 0) || 0)
-    );
+    cloud.recordBestScore(scoreKey, score);
+    void cloud.flushBestScores();
 
     ui();
   }
 
   function finish() {
     const record =
-      score > (+get('best', 0) || 0);
+      score > cloud.bestScore(scoreKey);
 
     state = 'ending';
     overTime = 0;

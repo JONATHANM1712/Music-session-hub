@@ -6,13 +6,12 @@
  function read(k,d){try{return localStorage.getItem(k)??d}catch{return d}}
  function write(k,v){try{localStorage.setItem(k,v)}catch{}}
  const key=k=>'msh.dunk.svg.'+k;
- const selected=k=>{const v=read(key(k),groups[k][0]);return groups[k].includes(v)?v:groups[k][0]};
+ const selected=k=>{const v=read(key(k),groups[k][0]);return groups[k].includes(v)&&window.MSHCloud.isOwned("flappy-dunk",k,v)?v:groups[k][0]};
  function image(path){if(!images.has(path)){const i=new Image();i.src=root+path;images.set(path,i)}return images.get(path)}
  function paint(ctx,path,x,y,w,h){const i=image(path);if(i.complete&&i.naturalWidth){ctx.drawImage(i,x,y,w,h);return true}return false}
  for(const [k,ids] of Object.entries(groups))for(const id of ids){if(k==='hoop'){image('hoops/'+id+'-front.svg');image('hoops/'+id+'-back.svg')}else image(folders[k]+'/'+id+'.svg')}
  window.DunkSkins={selected,legacyValue:k=>selected(k),ball(ctx,id,r){if(!paint(ctx,'balls/'+id+'.svg',-r*48/43,-r*48/43,r*96/43,r*96/43)){ctx.fillStyle='#f59a38';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill()}},hoop(ctx,id,front,r){const h=48*r/6.5;paint(ctx,'hoops/'+id+(front?'-front':'-back')+'.svg',-55.65,1.5-h/2,111.3,h)},background(ctx,k,w,h){paint(ctx,'backgrounds/'+selected(k)+'.svg',0,0,w,h)}};
- const unlockKey=k=>'msh.dunk.svg.unlocked.'+k;
- function unlocked(k){let ids=[];try{ids=JSON.parse(read(unlockKey(k),'[]'))}catch{}return new Set([groups[k][0],selected(k),...(Array.isArray(ids)?ids.filter(id=>groups[k].includes(id)):[])])}
+ function unlocked(k){return new Set(window.MSHCloud.ownedIds("flappy-dunk",k))}
  function init(){
  const toolbar=document.querySelector('.toolbar');if(!toolbar)return;
  for(const id of ['ball','background']){const e=document.getElementById(id);if(e)e.closest('label').hidden=true}
@@ -21,9 +20,9 @@
  const grid=document.createElement('div');grid.className='dunk-skin-grid';grid.setAttribute('role','tabpanel');
  let active='ball';const buttons={};
  function render(){const k=active;const owned=unlocked(k);grid.replaceChildren();for(const [id,b] of Object.entries(buttons)){b.setAttribute('aria-selected',String(id===k));b.tabIndex=id===k?0:-1}
- for(const id of groups[k]){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=root+folders[k]+'/'+id+(k==='hoop'?'-front':'')+'.svg';img.alt='';const name=document.createElement('span');name.textContent=id.replaceAll('-',' ');const status=document.createElement('strong');const equipped=selected(k)===id;status.textContent=equipped?'Equipped':owned.has(id)?'Equip':'🔒 Unlock';b.append(img,name,status);b.setAttribute('aria-pressed',String(equipped));b.onclick=()=>{if(!owned.has(id)){owned.add(id);write(unlockKey(k),JSON.stringify([...owned]));}write(key(k),id);render();};grid.append(b)}}
+ for(const id of groups[k]){const b=document.createElement('button');b.type='button';const img=document.createElement('img');img.src=root+folders[k]+'/'+id+(k==='hoop'?'-front':'')+'.svg';img.alt='';const name=document.createElement('span');name.textContent=id.replaceAll('-',' ');const status=document.createElement('strong');const equipped=selected(k)===id;status.textContent=equipped?'Equipped':owned.has(id)?'Equip':'🔒 Unlock';b.append(img,name,status);b.setAttribute('aria-pressed',String(equipped));b.onclick=async()=>{b.disabled=true;try{if(!window.MSHCloud.isOwned('flappy-dunk',k,id))await window.MSHCloud.unlock('flappy-dunk',k,id);write(key(k),id);render();}catch(e){alert('Unable to unlock: '+e.message);b.disabled=false;}};grid.append(b)}}
  for(const [k,label] of Object.entries({ball:'Balls',hoop:'Hoops',background:'Backgrounds'})){const b=document.createElement('button');b.type='button';b.textContent=label;b.setAttribute('role','tab');b.onclick=()=>{active=k;grid.scrollTop=0;render()};buttons[k]=b;tabs.append(b)}
  tabs.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;e.preventDefault();const keys=Object.keys(buttons);active=keys[(keys.indexOf(active)+(e.key==='ArrowRight'?1:2))%3];render();buttons[active].focus()});
- panel.append(tabs,grid);toolbar.prepend(panel);render();}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+ panel.append(tabs,grid);toolbar.prepend(panel);render();window.MSHCloud.subscribe(render);}
+ window.DunkSkins.mount=init;
 })();

@@ -24,10 +24,10 @@
   if(!data||typeof data!=="object"||Array.isArray(data))data={};
   function state(g) {
     const d=data[g.kind]||{};
-    const unlocked=[0,...(Array.isArray(d.unlocked)?d.unlocked.filter(i=>Number.isInteger(i)&&i>=0&&i<g.items.length):[])];
+    const unlocked=window.MSHCloud.ownedIds(game,g.kind);
     return {unlocked:[...new Set(unlocked)],selected:unlocked.includes(d.selected)?d.selected:0};
   }
-  function save(){try{localStorage.setItem(key,JSON.stringify(data));}catch{}}
+  function save(){try{localStorage.setItem(key,JSON.stringify(data));}catch{}} // selected skins, local light and untouched legacy data only
   function selected(kind){const g=groups.find(g=>g.kind===kind);return g?state(g).selected:0;}
   function legacyValue(kind){const g=groups.find(g=>g.kind===kind);return g?.items[selected(kind)]?.value ?? g?.items[0]?.value;}
   function light(){return Math.min(10,Math.max(1,Math.floor(Number(data.light)||1)));}
@@ -172,11 +172,18 @@
         const pic=document.createElement("canvas");pic.width=84;pic.height=54;pic.setAttribute("aria-hidden","true");preview(pic,g,i);
         const title=document.createElement("span");title.textContent=it.name;
         const status=document.createElement("small");status.textContent=d.selected===i?"Equipped":d.unlocked.includes(i)?"Equip":"🔒 Unlock";
-        b.append(pic,title,status);b.onclick=()=>{data[g.kind]={selected:i,unlocked:[...new Set([...d.unlocked,i])]};save();sync(g);render();};grid.append(b);
+        b.append(pic,title,status);b.onclick=async()=>{
+          b.disabled=true;
+          try {
+            if(!window.MSHCloud.isOwned(game,g.kind,i)) await window.MSHCloud.unlock(game,g.kind,i);
+            data[g.kind]={...data[g.kind],selected:i};save();sync(g);render();
+          } catch(e){ alert("Unable to unlock: "+e.message);b.disabled=false; }
+        };grid.append(b);
       });
     }
     groups.forEach(sync);render();
-    if(game==="doodle-jump")document.getElementById("reset-settings")?.addEventListener("click",()=>{const g=groups.find(x=>x.kind==="background");data.background={...state(g),selected:0};save();render();});
+    window.MSHCloud.subscribe(()=>{groups.forEach(sync);render();});
+    if(game==="doodle-jump")document.getElementById("reset-settings")?.addEventListener("click",()=>{const g=groups.find(x=>x.kind==="background");data.background={...data.background,selected:0};save();render();});
   }
   window.MSHCosmetics={catalog,selected,legacyValue,light,prepare,mount,bird,pipe,ball,hoop,character,background,colors};
 })();
