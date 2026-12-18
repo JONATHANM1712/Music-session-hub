@@ -21,8 +21,7 @@
   }
 
   const images = {};
-  for (const name of ["background-day", "background-night", "base", "pipe-green",
-    "yellowbird-downflap", "yellowbird-midflap", "yellowbird-upflap"]) {
+  for (const name of ["background-day", "background-night", "base"]) {
     images[name] = new Image();
     images[name].src = assets + "sprites/" + name + ".png";
   }
@@ -154,33 +153,17 @@
     const theme = $("#theme").value === "night" ? "night" : "day";
     ctx.fillStyle = theme === "day" ? "#78cde6" : "#253f68";
     ctx.fillRect(0, 0, W, H);
-    drawImage("background-" + theme, 0, 0, W, ground);
+    if (!MSHCosmetics.background(ctx, "background", W, ground)) drawImage("background-" + theme, 0, 0, W, ground);
     for (const pipe of pipes) {
-      const img = images["pipe-green"];
-      if (img.complete && img.naturalWidth) {
-        ctx.save();
-        ctx.translate(pipe.x + 52, pipe.top);
-        ctx.scale(-1, -1);
-        ctx.drawImage(img, 0, 0, 52, 320);
-        ctx.restore();
-        ctx.drawImage(img, pipe.x, pipe.top + 112, 52, 320);
-      } else {
-        ctx.fillStyle = "#61bf40";
-        ctx.fillRect(pipe.x, 0, 52, pipe.top);
-        ctx.fillRect(pipe.x, pipe.top + 112, 52, ground);
-      }
+      MSHCosmetics.pipe(ctx, MSHCosmetics.selected("pipe"), pipe.x, 0, 52, pipe.top, true);
+      MSHCosmetics.pipe(ctx, MSHCosmetics.selected("pipe"), pipe.x, pipe.top + 112, 52, ground - pipe.top - 112);
+
     }
     drawImage("base", -(frame * 0.9 % 48), ground, 336, 112);
     ctx.save();
     ctx.translate(bird.x, bird.y);
     ctx.rotate(clamp(bird.vy * 0.09, -0.45, 1.25));
-    const phases = ["yellowbird-downflap", "yellowbird-midflap", "yellowbird-upflap"];
-    const img = images[phases[Math.floor(frame / 7) % 3]];
-    if (img.complete && img.naturalWidth) ctx.drawImage(img, -17, -12, 34, 24);
-    else {
-      ctx.fillStyle = "#ffda43";
-      ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
-    }
+    MSHCosmetics.bird(ctx, MSHCosmetics.selected("bird"), Math.sin(frame/7)*0.6);
     ctx.restore();
     ctx.textAlign = "center";
     ctx.font = "bold 34px Rubik, sans-serif";
@@ -214,6 +197,7 @@
   });
   window.addEventListener("keydown", event => {
     if (event.code !== "Space" && event.code !== "ArrowUp") return;
+    if (document.activeElement?.closest(".msh-skins")) return;
     const tag = document.activeElement?.tagName || "";
     if (["INPUT", "SELECT", "TEXTAREA"].includes(tag)) return;
     // Prevent focused Play/Try Again buttons being activated by Space.

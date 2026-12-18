@@ -1,8 +1,7 @@
 
 /*
   DOODLE JUMP — Music Session Hub
-  Original APK sprite and OGG edition
-  (no generated character/platform/power-up art).
+  Custom character skins, existing platform / power-up assets and OGG audio.
 
   Custom gameplay:
     Score = highest altitude reached (not platform landings);
@@ -167,15 +166,6 @@
   // ==================================================
 
   const atlas = {
-    'doodle-right': 'sprites/doodle-right.png',
-    'doodle-left': 'sprites/doodle-left.png',
-
-    'doodle-right-jump':
-      'sprites/doodle-right-jump.png',
-
-    'doodle-left-jump':
-      'sprites/doodle-left-jump.png',
-
     green: 'sprites/platform-green.png',
     blue: 'sprites/platform-blue.png',
     gray: 'sprites/platform-gray.png',
@@ -1322,13 +1312,7 @@
   function render() {
     ctx.clearRect(0, 0, W, H);
 
-    draw(
-      settings.background,
-      0,
-      0,
-      W,
-      H
-    );
+    if (!MSHCosmetics.background(ctx, "background", W, H)) draw(settings.background, 0, 0, W, H);
 
     // ==================================================
     // DRAW PLATFORMS
@@ -1487,26 +1471,10 @@
       const climbing =
         player.vy < 0;
 
-      const sprite =
-        'doodle-' +
-        (
-          player.face < 0
-            ? 'left'
-            : 'right'
-        ) +
-        (
-          climbing
-            ? '-jump'
-            : ''
-        );
-
-      draw(
-        sprite,
-        player.x - 25,
-        y - 25,
-        50,
-        50
-      );
+      ctx.save();
+      ctx.translate(player.x, y);
+      MSHCosmetics.character(ctx, MSHCosmetics.selected("character"), player.face < 0 ? -1 : 1, climbing);
+      ctx.restore();
 
       if (flight?.type === 'helicopter') {
         const rotorFrame =

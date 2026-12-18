@@ -29,9 +29,9 @@
   const MAX_TRAVEL = 172;
 
   const CFG = Object.freeze({
-    speedStart: 220,
+    speedStart: 200,
     speedMax: 580,
-    speedGain: 3,
+    speedGain: 2.5,
 
     perfectGrowthAt: 8,
     growth: 5,
@@ -270,8 +270,7 @@
   const speed = () => Math.min(
     CFG.speedMax,
     CFG.speedStart +
-    placed * CFG.speedGain +
-    (placed >= 76 ? 45 : 0)
+    placed * CFG.speedGain
   );
 
   function ui() {
@@ -655,7 +654,8 @@
     [0.96, 0.58, 0.77], // Candy
     [0.89, 0.91, 0.93], // Marble
     [0.27, 0.73, 0.79], // Wave
-    [0.69, 0.46, 0.87]  // Jelly
+    [0.69, 0.46, 0.87], // Jelly
+    ...MSHCosmetics.colors.slice(6,22).map(hex => [1,3,5].map(j => parseInt(hex.slice(j,j+2),16)/255))
   ];
 
   function hsl(h, s, l) {
@@ -872,6 +872,14 @@
         );
       }
 
+      else if(uSkin>5.5) {
+        float pattern = mod(uSkin,4.);
+        float stripe = step(.75,fract((p.x+p.y)*6.));
+        if(pattern<1.) stripe = step(.8,fract(p.y*7.));
+        else if(pattern<2.) stripe = step(.82,fract(p.x*7.));
+        else if(pattern<3.) stripe = step(.78,fract(p.x*5.))*step(.78,fract(p.y*5.));
+        c = mix(c,vec3(1.),stripe*.28);
+      }
       gl_FragColor = vec4(
         c*vShade,
         uAlpha
@@ -1277,8 +1285,8 @@
           ctx.stroke();
         }
 
-      // Jelly texture
-      } else {
+      // Original Jelly texture
+      } else if (k === 5) {
         const g = ctx.createLinearGradient(
           l,
           t,
@@ -1299,6 +1307,23 @@
         );
       }
 
+      if (k >= 6) {
+        ctx.strokeStyle = "#ffffff45";
+        ctx.fillStyle = "#ffffff45";
+        ctx.lineWidth = 2;
+        const pattern = k % 4;
+        if (pattern === 2) {
+          for(let x=l+5;x<r;x+=10)for(let y=t+5;y<bottom;y+=10)ctx.fillRect(x,y,2,2);
+        } else {
+          for(let j=-40;j<Math.max(r-l,bottom-t)+40;j+=10){
+            ctx.beginPath();
+            if(pattern===0){ctx.moveTo(l,t+j);ctx.lineTo(r,t+j);}
+            else if(pattern===1){ctx.moveTo(l+j,t);ctx.lineTo(l+j,bottom);}
+            else {ctx.moveTo(l+j,t);ctx.lineTo(l+j+bottom-t,bottom);}
+            ctx.stroke();
+          }
+        }
+      }
       ctx.restore();
     }
 
@@ -1476,6 +1501,7 @@
   );
 
   document.addEventListener('keydown', e => {
+    if (document.activeElement?.closest('.msh-skins')) return;
     if (
       e.code === 'Space' &&
       !e.repeat &&

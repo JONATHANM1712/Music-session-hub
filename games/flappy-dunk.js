@@ -112,7 +112,7 @@
     hoopMin: 25,
     hoopShrink: 0.20,
 
-    rimRadius: 4.5,
+    rimRadius: 6.0,
     rimScale: 1.06,
     rimY: 1.5,
 
@@ -165,45 +165,6 @@
         String(value)
       );
     } catch (_) {}
-  }
-
-  // ==================================================
-  // IMAGE ASSETS
-  // ==================================================
-
-  const images = {};
-
-  const imagePaths = {
-    basketball: "balls/normal.png",
-    soccer: "balls/football.png",
-    tennis: "balls/tennis.png",
-    wing: "balls/wing.png",
-    front: "hoops/hoopFront.png",
-    back: "hoops/hoopBack.png"
-  };
-
-  for (const [key, path] of Object.entries(imagePaths)) {
-    const image = new Image();
-
-    image.src = ROOT + path;
-
-    images[key] = image;
-  }
-
-  function img(key, x, y, w, h) {
-    const image = images[key];
-
-    if (
-      !image ||
-      !image.complete ||
-      !image.naturalWidth
-    ) {
-      return false;
-    }
-
-    ctx.drawImage(image, x, y, w, h);
-
-    return true;
   }
 
   // ==================================================
@@ -2308,40 +2269,23 @@
       ball.y
     );
 
-    // Left wing.
-
-    if (!img(
-      "wing",
-      -31,
-      -13 + flap / 2,
-      23,
-      25
-    )) {
-      ctx.fillStyle = "white";
-
-      ctx.fillRect(
-        -26,
-        -7,
-        15,
-        11
-      );
-    }
-
-    // Right wing.
-
-    ctx.save();
-
-    ctx.scale(-1, 1);
-
-    img(
-      "wing",
-      -31,
-      -13 + flap / 2,
-      23,
-      25
-    );
-
-    ctx.restore();
+    // Original cosmetic wing artwork, existing flap timing retained.
+    const wing = () => {
+      ctx.save();
+      ctx.translate(-R+2, -3+flap/2);
+      ctx.fillStyle = "#f7fafc";
+      ctx.strokeStyle = "#8393a7";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(0,0);
+      ctx.quadraticCurveTo(-7,-14,-23,-9);
+      ctx.quadraticCurveTo(-17,-2,-19,2);
+      ctx.quadraticCurveTo(-12,9,0,5);
+      ctx.closePath();ctx.fill();ctx.stroke();
+      ctx.restore();
+    };
+    wing();
+    ctx.save();ctx.scale(-1,1);wing();ctx.restore();
 
     // Ball rotation.
 
@@ -2349,33 +2293,7 @@
       ball.rotation
     );
 
-    if (!img(
-      $("#ball").value,
-      -R,
-      -R,
-      R * 2,
-      R * 2
-    )) {
-      ctx.fillStyle = "#f18a2d";
-
-      ctx.beginPath();
-
-      ctx.arc(
-        0,
-        0,
-        R,
-        0,
-        TAU
-      );
-
-      ctx.fill();
-
-      ctx.strokeStyle = "#332521";
-
-      ctx.lineWidth = 2;
-
-      ctx.stroke();
-    }
+    DunkSkins.ball(ctx, DunkSkins.selected("ball"), R);
 
     ctx.restore();
   }
@@ -2453,60 +2371,14 @@
 
       // Back rim.
 
-      if (!img(
-        "back",
-        -48,
-        -20,
-        96,
-        45
-      )) {
-        ctx.strokeStyle = "#b82124";
+      DunkSkins.hoop(ctx, DunkSkins.selected("hoop"), false, CFG.rimRadius);
 
-        ctx.lineWidth = 6;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          0,
-          0,
-          42,
-          11,
-          0,
-          Math.PI,
-          TAU
-        );
-
-        ctx.stroke();
-      }
 
     } else {
       // Front rim.
 
-      if (!img(
-        "front",
-        -48,
-        -20,
-        96,
-        45
-      )) {
-        ctx.strokeStyle = "#f74743";
+      DunkSkins.hoop(ctx, DunkSkins.selected("hoop"), true, CFG.rimRadius);
 
-        ctx.lineWidth = 7;
-
-        ctx.beginPath();
-
-        ctx.ellipse(
-          0,
-          0,
-          42,
-          11,
-          0,
-          0,
-          Math.PI
-        );
-
-        ctx.stroke();
-      }
     }
 
     ctx.restore();
@@ -2612,7 +2484,7 @@
     };
 
     const [top, bottom] =
-      palettes[$("#background").value] ||
+      palettes[DunkSkins.legacyValue("background")] ||
       palettes.sky;
 
     const gradient =
@@ -2641,6 +2513,8 @@
       W,
       H
     );
+
+    DunkSkins.background(ctx, "background", W, H);
 
     // Background freezes during rim lock.
 
@@ -2910,6 +2784,7 @@
   window.addEventListener(
     "keydown",
     e => {
+      if (document.activeElement?.closest(".msh-skins")) return;
       if (
         e.code !== "Space" &&
         e.code !== "ArrowUp"

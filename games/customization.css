@@ -1,0 +1,16 @@
+
+/* Dedicated cosmetics styles, shared site stylesheet untouched. */
+.msh-skins{margin:12px 0;color:inherit}
+.msh-skins summary{cursor:pointer;padding:12px 14px;border:1px solid #ffffff50;background:#ffffff24;border-radius:10px;font-weight:600}
+.msh-skin-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.msh-skins button{font:inherit;cursor:pointer;border:1px solid #64748b;background:#f4f7fb;color:#172234;border-radius:8px;padding:7px}
+.msh-skins button[aria-pressed="true"]{border:2px solid #138749;background:#dcfce7}
+.msh-skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:420px;overflow:auto;padding:3px}
+.msh-skin-card{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.msh-skin-card canvas{width:100%;max-width:84px;height:auto;pointer-events:none}
+.msh-skin-card span{font-size:12px;overflow-wrap:anywhere}
+.msh-skin-card small{font-size:11px;font-weight:600}
+.msh-skins button:disabled{cursor:default;opacity:.65}
+.msh-skins button:focus-visible,.msh-skins summary:focus-visible{outline:3px solid #2563eb}
+
+.msh-legacy-option{display:none!important}

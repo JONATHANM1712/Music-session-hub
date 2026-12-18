@@ -90,6 +90,8 @@ window.addEventListener("DOMContentLoaded", () => {
     );
   };
 
+  window.MSHCosmetics?.prepare();
+  gameScript.addEventListener("load", () => window.MSHCosmetics?.mount());
   document.body.appendChild(gameScript);
 
 });

@@ -10,7 +10,7 @@
 
    CAVE MODE:
    - Pure black darkness.
-   - Directional 110 px flashlight.
+   - Directional upgradable 100–220 px flashlight.
    - No ambient illumination.
 
    Original sounds, custom skins and records retained.
@@ -47,7 +47,7 @@
     flap: -335,
     terminal: 560,
 
-    lightRange: 110,
+    lightRange: 100,
     lightLevel: 1,
 
     spikeDepth: 24,
@@ -148,7 +148,8 @@
     '#303b4b', // Penguin
     '#a57b59', // Owl
     '#4fbf77', // Parrot
-    '#303035'  // Black Bird
+    '#303035', // Black Bird
+    ...MSHCosmetics.colors.slice(8,20)
   ];
 
   const palettes = [
@@ -197,6 +198,7 @@
       );
 
     $('#light').hidden = !isCave();
+    $('#light').textContent = 'Cave flashlight: Level ' + MSHCosmetics.light() + ' · ' + Math.round(100 + (MSHCosmetics.light()-1)*120/9) + ' px';
 
     // Prevent changing mode while playing.
     // Also lock the mode during death animation.
@@ -405,29 +407,10 @@
       s.target = 0;
     }
 
-    // Progressive random spike density.
-    //
-    // Score  0–4  = 3–5 spikes
-    // Score  5–9  = 4–6 spikes
-    // Score 10–14 = 5–7 spikes
-    // Score 15–19 = 6–8 spikes
-    // Score 20–24 = 7–9 spikes
-    // Score 25+   = 8–10 spikes
-
-    const min = Math.min(
-      8,
-      3 + Math.floor(score / 5)
-    );
-
-    const max = Math.min(
-      10,
-      min + 2
-    );
-
-    // Randomize the number of spikes.
-
-    const n =
-      min + randomInt(max - min + 1);
+    // First wall always has two. Each five-point band increases density.
+    const min = Math.min(6, 2 + Math.floor(score / 5));
+    const max = Math.min(7, min + 1);
+    const n = score === 0 ? 2 : min + randomInt(max - min + 1);
 
     // Select an eligible pattern uniformly.
 
@@ -913,6 +896,13 @@
 
     ctx.fill();
 
+    if (k >= 8) {
+      ctx.fillStyle = "rgba(255,255,255,.42)";
+      ctx.beginPath();
+      ctx.ellipse(-2, -4, 6, 2, -.4, 0, Math.PI*2);
+      ctx.fill();
+    }
+
     // ANIMATED WING
 
     ctx.fillStyle = 'rgba(0,0,0,.18)';
@@ -1103,7 +1093,7 @@
 
     const endX =
       originX +
-      bird.dir * CFG.lightRange;
+      bird.dir * Math.round(CFG.lightRange + (MSHCosmetics.light()-1)*120/9);
 
     const cone = [
       [originX, originY],
@@ -1411,6 +1401,7 @@
   document.addEventListener(
     'keydown',
     e => {
+      if (document.activeElement?.closest('.msh-skins')) return;
       if (
         e.code === 'Space' &&
         !e.repeat &&
@@ -1481,7 +1472,7 @@
 
       spikes: spikes.length,
 
-      range: CFG.lightRange,
+      range: Math.round(CFG.lightRange + (MSHCosmetics.light()-1)*120/9),
 
       locked: mode.disabled
     })

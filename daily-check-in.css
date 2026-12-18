@@ -1,0 +1,133 @@
+/* MUSIC SESSION HUB — DAILY CHECK-IN */
+
+.daily-check-in-dialog {
+    position: fixed;
+    box-sizing: border-box;
+    width: min(560px, calc(100% - 32px));
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: auto;
+    padding: 28px;
+
+    background: rgba(17, 24, 31, 0.97);
+    color: #ffffff;
+
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 24px;
+
+    box-shadow: 0 20px 80px rgba(0, 0, 0, 0.5);
+
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+
+    font-family: Rubik, sans-serif;
+    text-align: center;
+}
+
+.daily-check-in-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(6px);
+}
+
+.daily-check-in-dialog h2 {
+    margin: 0 0 12px;
+    font-size: 28px;
+    font-weight: 700;
+}
+
+.daily-check-in-dialog p {
+    color: #c5cbd2;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+
+.dci-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+}
+
+.dci-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+
+    min-height: 105px;
+    padding: 10px;
+
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 12px;
+
+    color: #aab3bf;
+}
+
+.dci-day.available {
+    background: rgba(30, 215, 96, 0.15);
+    border-color: #1ed760;
+    color: #ffffff;
+}
+
+.dci-day.completed {
+    background: rgba(30, 215, 96, 0.08);
+    border-color: rgba(30, 215, 96, 0.5);
+    color: #1ed760;
+}
+
+.dci-day:last-child {
+    grid-column: span 2;
+}
+
+.dci-icon {
+    display: block;
+    font-size: 30px;
+    margin: 8px 0;
+}
+
+.dci-day small {
+    font-size: 11px;
+}
+
+#dciClaim {
+    width: 100%;
+    padding: 15px;
+
+    background: #1ed760;
+    color: #000000;
+
+    border: none;
+    border-radius: 12px;
+
+    font-family: Rubik, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+
+    cursor: pointer;
+}
+
+#dciClaim:hover {
+    background: #32e875;
+}
+
+.dci-footer {
+    display: block;
+    margin-top: 16px;
+    color: #aab3bf;
+    font-size: 12px;
+}
+
+@media (max-width: 480px) {
+    .daily-check-in-dialog {
+        padding: 18px;
+    }
+
+    .dci-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .dci-day:last-child {
+        grid-column: span 3;
+    }
+}

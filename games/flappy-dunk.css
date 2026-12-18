@@ -295,3 +295,14 @@ select {
 body.music-game-page:not(.premium-access)::before {
   display: none !important;
 }
+
+
+.msh-skins{width:100%;box-sizing:border-box;color:white}
+.msh-skins summary{cursor:pointer;font-weight:700;padding:13px;border:1px solid #ffffff55;border-radius:10px;background:#ffffff18}
+.dunk-skin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.dunk-skin-tabs button{font:inherit;background:#f3f7fb;color:#17232e;border:1px solid #aab5bf;border-radius:7px;padding:7px;cursor:pointer}
+.dunk-skin-tabs button[aria-selected=true]{background:#d5fbe4;border-color:#1ed760}
+.dunk-skin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:350px;overflow-y:auto;padding:3px;align-content:start}
+.dunk-skin-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:inherit;font-size:12px;text-transform:capitalize;background:#f3f7fb;color:#17232e;border:1px solid #aab5bf;border-radius:8px;padding:9px;cursor:pointer;min-height:104px}
+.dunk-skin-grid button[aria-pressed=true]{background:#d5fbe4;border-color:#1ed760;box-shadow:inset 0 0 0 1px #1ed760}
+.dunk-skin-grid img{width:100%;height:48px;object-fit:contain}.dunk-skin-grid strong{font-size:11px}.toolbar label[hidden]{display:none!important}
