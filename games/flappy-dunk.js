@@ -112,7 +112,7 @@
     hoopMin: 25,
     hoopShrink: 0.20,
 
-    rimRadius: 6.0,
+    rimRadius: 7.5,
     rimScale: 1.06,
     rimY: 1.5,
 
@@ -244,10 +244,10 @@
     set("sound", e.target.checked);
   });
 
-  const cloud = window.MSHCloud, scoreKey = "flappy-dunk";
-  let best = cloud.bestScore(scoreKey);
-  let scoreRunOwner = cloud.snapshot().user?.uid;
-  cloud.watchBestScores(scores => { best = scores[scoreKey]; $("#best").textContent = best; });
+  let best = Math.max(
+    0,
+    Number(get("best", "0")) || 0
+  );
 
   const recentSaved = get("recent", "");
 
@@ -778,7 +778,6 @@
   // ==================================================
 
   function reset() {
-    scoreRunOwner = cloud.snapshot().user?.uid;
     state = "ready";
 
     ball = {
@@ -1037,8 +1036,6 @@
     if (state !== "playing") return;
 
     state = "over";
-    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) cloud.recordBestScore(scoreKey, score);
-    void cloud.flushBestScores();
 
     deathReason = reason;
 
@@ -1677,7 +1674,7 @@
       streak++;
 
       const multiplier =
-        streak + 1;
+        Math.min(streak + 1, 20);
 
       score += multiplier;
 
@@ -1732,8 +1729,10 @@
 
     $("#score").textContent = score;
 
-    if (score > best && scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
-      best = cloud.recordBestScore(scoreKey, score);
+    if (score > best) {
+      best = score;
+
+      set("best", best);
 
       $("#best").textContent = best;
 
@@ -2330,46 +2329,6 @@
     );
 
     if (!foreground) {
-      // Net.
-
-      ctx.strokeStyle = "#ffffffb8";
-
-      ctx.lineWidth = 2;
-
-      for (
-        let i = -3;
-        i <= 3;
-        i++
-      ) {
-        ctx.beginPath();
-
-        ctx.moveTo(
-          i * 10,
-          6
-        );
-
-        ctx.lineTo(
-          i * 7,
-          31
-        );
-
-        ctx.stroke();
-      }
-
-      ctx.beginPath();
-
-      ctx.moveTo(
-        -23,
-        31
-      );
-
-      ctx.lineTo(
-        23,
-        31
-      );
-
-      ctx.stroke();
-
       // Back rim.
 
       DunkSkins.hoop(ctx, DunkSkins.selected("hoop"), false, CFG.rimRadius);
@@ -2850,7 +2809,6 @@
 
       JSON.stringify({
         version: "5.0",
-        cloudScoreOwner: scoreRunOwner || null,
 
         ball,
         hoops,
@@ -2967,7 +2925,6 @@
         })
       );
 
-      scoreRunOwner = saved.cloudScoreOwner === cloud.snapshot().user?.uid ? saved.cloudScoreOwner : null;
       score = Math.max(
         0,
         Number(saved.score) || 0
