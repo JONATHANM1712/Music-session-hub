@@ -367,10 +367,6 @@
 
     let recentConfirmed = {};
     let recentPending = {};
-    let recentOnline = false;
-    let recentReceived = false;
-    let recentWriting = false;
-    let recentRevision = 0;
     const recentListeners = new Set();
 
     function recentStorageKey(uid) { return "msh.recentScores.v1." + uid; }
@@ -379,10 +375,6 @@
         const cache = uid ? localJSON(recentStorageKey(uid)) : null;
         recentConfirmed = validRecentMap(cache?.confirmed);
         recentPending = validRecentMap(cache?.pending);
-        recentOnline = false;
-        recentReceived = false;
-        recentWriting = false;
-        recentRevision = 0;
     }
 
     function persistRecentScores() {
@@ -417,54 +409,8 @@
         return () => recentListeners.delete(fn);
     }
 
-    function recentCanWrite() {
-        return isPremium() && user && ready && connected &&
-            recentReceived && recentOnline && auth?.currentUser?.uid === user.uid;
-    }
-
-    async function flushRecentScores() {
-        if (!recentCanWrite() || recentWriting || !Object.keys(recentPending).length) return;
-        const uid = user.uid;
-        const epoch = generation;
-        const candidates = validRecentMap(recentPending);
-        const revision = recentRevision;
-        recentWriting = true;
-        let success = false;
-        try {
-            const merged = await api.runTransaction(db, async tx => {
-                if (epoch !== generation || auth.currentUser?.uid !== uid) throw new Error("Account changed.");
-                const doc = ref(uid, "recentScores");
-                const current = await tx.get(doc);
-                if (epoch !== generation || auth.currentUser?.uid !== uid) throw new Error("Account changed.");
-                const old = validRecentMap(current.data());
-                const next = { ...old };
-                for (const key of Object.keys(candidates)) {
-                    next[key] = mergeRecent(old[key], candidates[key]);
-                }
-                if (JSON.stringify(old) !== JSON.stringify(next)) tx.set(doc, next);
-                return next;
-            });
-            if (epoch !== generation || auth.currentUser?.uid !== uid) return;
-            if (revision === recentRevision) recentConfirmed = merged;
-            for (const [key, entries] of Object.entries(candidates)) {
-                const sent = new Set(entries.map(e => e.id));
-                const remaining = (recentPending[key] || []).filter(e => !sent.has(e.id));
-                if (remaining.length) recentPending[key] = remaining;
-                else delete recentPending[key];
-            }
-            persistRecentScores();
-            emitRecentScores();
-            if (error.startsWith("Recent scores not yet synchronized:")) { error = ""; emit(); }
-            success = true;
-        } catch (e) {
-            if (epoch === generation) report(new Error("Recent scores not yet synchronized: " + (e.message || e)));
-        } finally {
-            if (epoch === generation) {
-                recentWriting = false;
-                if (success) void flushRecentScores();
-            }
-        }
-    }
+    // Compatibility API: history is strictly browser-local.
+    async function flushRecentScores() {}
 
     function recordRecentScore(key, score, owner, id = newRunId()) {
         requirePremium();
@@ -489,7 +435,7 @@
         section.setAttribute("aria-label", "Last five scores, newest first");
         Object.assign(section.style, { gridColumn: "1 / -1", minWidth: "0", color: "inherit" });
         const title = document.createElement("div");
-        title.textContent = "Last 5 scores · newest first";
+        title.textContent = "Last 5 scores · this device";
         Object.assign(title.style, { fontSize: "13px", fontWeight: "500", marginBottom: "7px" });
         const list = document.createElement("ol");
         Object.assign(list.style, { display: "grid", gridTemplateColumns: "repeat(5, minmax(0, 1fr))",
@@ -512,7 +458,7 @@
             const fingerprint = key + ":" + scores.join(",");
             if (fingerprint !== last) {
                 last = fingerprint;
-                recent.textContent = scores[0] === undefined ? "—" : String(scores[0]);
+                if (scores.length) recent.textContent = String(scores[0]);
                 cells.forEach((cell, i) => {
                     cell.textContent = scores[i] === undefined ? "—" : String(scores[i]);
                     cell.setAttribute("aria-label", (i === 0 ? "Latest" : "Previous " + i) + ": " +
@@ -1592,29 +1538,6 @@
                             if (epoch !== generation) return;
                             equipmentOnline = false;
                             report(new Error("Equipped skins not yet synchronized: " + (e.message || e)));
-                        }
-                    ));
-
-                    /* RECENT SCORE HISTORY — optional to the existing gate */
-                    stop.push(api.onSnapshot(
-                        ref(next.uid, "recentScores"),
-                        { includeMetadataChanges: true },
-                        snap => {
-                            if (epoch !== generation || snap.metadata.hasPendingWrites) return;
-                            recentOnline = !snap.metadata.fromCache;
-                            if (recentOnline) {
-                                recentConfirmed = validRecentMap(snap.data());
-                                recentRevision++;
-                                recentReceived = true;
-                                persistRecentScores();
-                            }
-                            emitRecentScores();
-                            void flushRecentScores();
-                        },
-                        e => {
-                            if (epoch !== generation) return;
-                            recentOnline = false;
-                            report(new Error("Recent scores not yet synchronized: " + (e.message || e)));
                         }
                     ));
 

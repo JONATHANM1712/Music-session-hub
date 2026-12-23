@@ -390,42 +390,6 @@ service cloud.firestore {
       allow update: if owner(uid) && validEquippedSkins(request.resource.data, uid)
         && request.resource.data.keys().hasAll(resource.data.keys());
     }
-    // Private, bounded history: at most five finished runs per game/mode.
-    function validRecentEntry(e) {
-      return e is map && e.keys().hasAll(['id','score','at'])
-        && e.keys().hasOnly(['id','score','at'])
-        && e.id is string && e.id.matches('[0-9a-f]{32}')
-        && e.score is int && e.score >= 0 && e.score <= 9007199254740991
-        && e.at is int && e.at >= 0 && e.at <= 9007199254740991;
-    }
-    function validRecentList(entries) {
-      return entries is list && entries.size() <= 5
-        && (entries.size() < 1 || validRecentEntry(entries[0]))
-        && (entries.size() < 2 || validRecentEntry(entries[1]))
-        && (entries.size() < 3 || validRecentEntry(entries[2]))
-        && (entries.size() < 4 || validRecentEntry(entries[3]))
-        && (entries.size() < 5 || validRecentEntry(entries[4]));
-    }
-    function validRecentSlot(p, slot) {
-      return !p.keys().hasAny([slot]) || validRecentList(p[slot]);
-    }
-    function validRecentScores(p, affected) {
-      return p.keys().hasOnly(['flappy-bird', 'flappy-dunk', 'doodle-jump', 'no-spike-touch-classic', 'no-spike-touch-cave', 'stack-up', 'circle-jump', 'circle-pass'])
-        && (!affected.hasAny(['flappy-bird']) || validRecentSlot(p, 'flappy-bird'))
-        && (!affected.hasAny(['flappy-dunk']) || validRecentSlot(p, 'flappy-dunk'))
-        && (!affected.hasAny(['doodle-jump']) || validRecentSlot(p, 'doodle-jump'))
-        && (!affected.hasAny(['no-spike-touch-classic']) || validRecentSlot(p, 'no-spike-touch-classic'))
-        && (!affected.hasAny(['no-spike-touch-cave']) || validRecentSlot(p, 'no-spike-touch-cave'))
-        && (!affected.hasAny(['stack-up']) || validRecentSlot(p, 'stack-up'))
-        && (!affected.hasAny(['circle-jump']) || validRecentSlot(p, 'circle-jump'))
-        && (!affected.hasAny(['circle-pass']) || validRecentSlot(p, 'circle-pass'));
-    }
-    match /users/{uid}/sync/recentScores {
-      allow get: if owner(uid);
-      allow create: if owner(uid) && validRecentScores(request.resource.data, request.resource.data.keys());
-      allow update: if owner(uid) && validRecentScores(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
-        && request.resource.data.keys().hasAll(resource.data.keys());
-    }
     // All unspecified reads/writes and deletions are denied.
   }
 }
