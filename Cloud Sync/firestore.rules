@@ -340,6 +340,92 @@ service cloud.firestore {
         && request.resource.data['circle-jump'] >= resource.data['circle-jump']
         && request.resource.data['circle-pass'] >= resource.data['circle-pass'];
     }
+    // Equipment is a separate account-owned document. A slot may contain
+    // its free default, or a token already present in this owner's unlocks.
+    function validEquippedSlot(p, unlocked, slot, defaultToken) {
+      return !p.keys().hasAny([slot]) ||
+        (p[slot] is string && (p[slot] == defaultToken ||
+          (p[slot].matches(slot + ':[^:]+') && p[slot] in unlocked)));
+    }
+    function validEquippedSkins(p, uid) {
+      let unlocked = exists(/databases/$(database)/documents/users/$(uid)/sync/unlocks)
+        ? get(/databases/$(database)/documents/users/$(uid)/sync/unlocks).data.items
+        : [];
+      return p.keys().hasOnly([
+          'flappy-bird:bird',
+          'flappy-bird:pipe',
+          'flappy-bird:background',
+          'flappy-dunk:ball',
+          'flappy-dunk:hoop',
+          'flappy-dunk:background',
+          'doodle-jump:character',
+          'doodle-jump:background',
+          'no-spike-touch:caveBird',
+          'stack-up:block',
+          'circle-jump:ring',
+          'circle-jump:background',
+          'circle-pass:character',
+          'circle-pass:gate',
+          'circle-pass:background'
+        ])
+        && validEquippedSlot(p, unlocked, 'flappy-bird:bird', 'flappy-bird:bird:0')
+        && validEquippedSlot(p, unlocked, 'flappy-bird:pipe', 'flappy-bird:pipe:0')
+        && validEquippedSlot(p, unlocked, 'flappy-bird:background', 'flappy-bird:background:0')
+        && validEquippedSlot(p, unlocked, 'flappy-dunk:ball', 'flappy-dunk:ball:classic')
+        && validEquippedSlot(p, unlocked, 'flappy-dunk:hoop', 'flappy-dunk:hoop:classic')
+        && validEquippedSlot(p, unlocked, 'flappy-dunk:background', 'flappy-dunk:background:sky')
+        && validEquippedSlot(p, unlocked, 'doodle-jump:character', 'doodle-jump:character:0')
+        && validEquippedSlot(p, unlocked, 'doodle-jump:background', 'doodle-jump:background:0')
+        && validEquippedSlot(p, unlocked, 'no-spike-touch:caveBird', 'no-spike-touch:caveBird:0')
+        && validEquippedSlot(p, unlocked, 'stack-up:block', 'stack-up:block:0')
+        && validEquippedSlot(p, unlocked, 'circle-jump:ring', 'circle-jump:ring:0')
+        && validEquippedSlot(p, unlocked, 'circle-jump:background', 'circle-jump:background:0')
+        && validEquippedSlot(p, unlocked, 'circle-pass:character', 'circle-pass:character:0')
+        && validEquippedSlot(p, unlocked, 'circle-pass:gate', 'circle-pass:gate:0')
+        && validEquippedSlot(p, unlocked, 'circle-pass:background', 'circle-pass:background:0');
+    }
+    match /users/{uid}/sync/equippedSkins {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validEquippedSkins(request.resource.data, uid);
+      allow update: if owner(uid) && validEquippedSkins(request.resource.data, uid)
+        && request.resource.data.keys().hasAll(resource.data.keys());
+    }
+    // Private, bounded history: at most five finished runs per game/mode.
+    function validRecentEntry(e) {
+      return e is map && e.keys().hasAll(['id','score','at'])
+        && e.keys().hasOnly(['id','score','at'])
+        && e.id is string && e.id.matches('[0-9a-f]{32}')
+        && e.score is int && e.score >= 0 && e.score <= 9007199254740991
+        && e.at is int && e.at >= 0 && e.at <= 9007199254740991;
+    }
+    function validRecentList(entries) {
+      return entries is list && entries.size() <= 5
+        && (entries.size() < 1 || validRecentEntry(entries[0]))
+        && (entries.size() < 2 || validRecentEntry(entries[1]))
+        && (entries.size() < 3 || validRecentEntry(entries[2]))
+        && (entries.size() < 4 || validRecentEntry(entries[3]))
+        && (entries.size() < 5 || validRecentEntry(entries[4]));
+    }
+    function validRecentSlot(p, slot) {
+      return !p.keys().hasAny([slot]) || validRecentList(p[slot]);
+    }
+    function validRecentScores(p, affected) {
+      return p.keys().hasOnly(['flappy-bird', 'flappy-dunk', 'doodle-jump', 'no-spike-touch-classic', 'no-spike-touch-cave', 'stack-up', 'circle-jump', 'circle-pass'])
+        && (!affected.hasAny(['flappy-bird']) || validRecentSlot(p, 'flappy-bird'))
+        && (!affected.hasAny(['flappy-dunk']) || validRecentSlot(p, 'flappy-dunk'))
+        && (!affected.hasAny(['doodle-jump']) || validRecentSlot(p, 'doodle-jump'))
+        && (!affected.hasAny(['no-spike-touch-classic']) || validRecentSlot(p, 'no-spike-touch-classic'))
+        && (!affected.hasAny(['no-spike-touch-cave']) || validRecentSlot(p, 'no-spike-touch-cave'))
+        && (!affected.hasAny(['stack-up']) || validRecentSlot(p, 'stack-up'))
+        && (!affected.hasAny(['circle-jump']) || validRecentSlot(p, 'circle-jump'))
+        && (!affected.hasAny(['circle-pass']) || validRecentSlot(p, 'circle-pass'));
+    }
+    match /users/{uid}/sync/recentScores {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validRecentScores(request.resource.data, request.resource.data.keys());
+      allow update: if owner(uid) && validRecentScores(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
+        && request.resource.data.keys().hasAll(resource.data.keys());
+    }
     // All unspecified reads/writes and deletions are denied.
   }
 }

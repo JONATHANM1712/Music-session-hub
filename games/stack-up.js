@@ -274,20 +274,24 @@
   );
 
   const cloud = window.MSHCloud, scoreKey = 'stack-up';
+  let scoreRunOwner = cloud.snapshot().user?.uid;
+  let scoreRunId = cloud.newRunId();
+  const refreshRecent = cloud.mountRecentScores(scoreKey);
   cloud.watchBestScores(() => { $('#best').textContent = Math.max(score, cloud.bestScore(scoreKey)); });
 
   function ui() {
     $('#score').textContent = score;
     $('#stack-points').textContent = score;
 
-    $('#recent').textContent =
-      get('recent', 0);
+    refreshRecent();
 
     $('#best').textContent =
       Math.max(score, cloud.bestScore(scoreKey));
   }
 
   function reset() {
+    scoreRunOwner = cloud.snapshot().user?.uid;
+    scoreRunId = cloud.newRunId();
     state = 'ready';
 
     score = 0;
@@ -378,8 +382,11 @@
   function save() {
     set('recent', score);
 
-    cloud.recordBestScore(scoreKey, score);
-    void cloud.flushBestScores();
+    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
+      cloud.recordBestScore(scoreKey, score);
+      cloud.recordRecentScore(scoreKey, score, scoreRunOwner, scoreRunId);
+      void cloud.flushBestScores();
+    }
 
     ui();
   }

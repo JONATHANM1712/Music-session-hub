@@ -42,6 +42,7 @@
   const cloud = window.MSHCloud, scoreKey = "flappy-bird";
   let best = cloud.bestScore(scoreKey);
   let scoreRunOwner = cloud.snapshot().user?.uid;
+  let scoreRunId = cloud.newRunId();
   cloud.watchBestScores(scores => { best = scores[scoreKey]; $("#best").textContent = best; });
   const recentSaved = safeGet("msh.flappybird.recent", "");
   let recent = recentSaved === "" ? null : Math.max(0, Number(recentSaved) || 0);
@@ -61,7 +62,7 @@
     card.style.minWidth = "0";
     card.style.padding = "12px 9px";
   }
-  $("#recent").textContent = recent === null ? "—" : recent;
+  cloud.mountRecentScores(scoreKey);
 
   let state = "ready";
   let bird = { x: 76, y: 210, vy: 0 };
@@ -75,6 +76,7 @@
   }
   function reset() {
     scoreRunOwner = cloud.snapshot().user?.uid;
+    scoreRunId = cloud.newRunId();
     state = "ready";
     bird = { x: 76, y: 210, vy: 0 };
     pipes = [];
@@ -103,11 +105,13 @@
   function over() {
     if (state !== "playing") return;
     state = "over";
-    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) cloud.recordBestScore(scoreKey, score);
+    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
+      cloud.recordBestScore(scoreKey, score);
+      cloud.recordRecentScore(scoreKey, score, scoreRunOwner, scoreRunId);
+    }
     void cloud.flushBestScores();
     recent = score; // LAST COMPLETED GAME (including a score of zero).
     safeSet("msh.flappybird.recent", recent);
-    $("#recent").textContent = recent;
     safeSet("msh.flappybird.run", "");
     play("hit");
     setTimeout(() => play("die"), 130);
@@ -146,7 +150,7 @@
       return;
     }
     if (frame % 30 === 0) {
-      safeSet("msh.flappybird.run", JSON.stringify({ bird, pipes, score, frame, cloudScoreOwner: scoreRunOwner || null }));
+      safeSet("msh.flappybird.run", JSON.stringify({ bird, pipes, score, frame, cloudScoreOwner: scoreRunOwner || null, cloudScoreRunId: scoreRunId }));
     }
   }
 
@@ -230,6 +234,7 @@
     const saved = JSON.parse(previousRun);
     if (saved && saved.bird && Array.isArray(saved.pipes)) {
       scoreRunOwner = saved.cloudScoreOwner === cloud.snapshot().user?.uid ? saved.cloudScoreOwner : null;
+      scoreRunId = /^[0-9a-f]{32}$/.test(saved.cloudScoreRunId || "") ? saved.cloudScoreRunId : cloud.newRunId();
       bird = saved.bird;
       pipes = saved.pipes;
       score = Math.max(0, Number(saved.score) || 0);

@@ -25,9 +25,9 @@
   function state(g) {
     const d=data[g.kind]||{};
     const unlocked=window.MSHCloud.ownedIds(game,g.kind);
-    return {unlocked:[...new Set(unlocked)],selected:unlocked.includes(d.selected)?d.selected:0};
+    return {unlocked:[...new Set(unlocked)],selected:window.MSHCloud.selectedSkin(game,g.kind,d.selected)};
   }
-  function save(){try{localStorage.setItem(key,JSON.stringify(data));}catch{}} // selected skins, local light and untouched legacy data only
+  function save(){try{localStorage.setItem(key,JSON.stringify(data));}catch{}} // Local light and untouched legacy data only; equipped choices use Cloud Sync.
   function selected(kind){const g=groups.find(g=>g.kind===kind);return g?state(g).selected:0;}
   function legacyValue(kind){const g=groups.find(g=>g.kind===kind);return g?.items[selected(kind)]?.value ?? g?.items[0]?.value;}
   function light(){return Math.min(10,Math.max(1,Math.floor(Number(data.light)||1)));}
@@ -143,6 +143,8 @@
   function mount(){
     const anchor=document.querySelector("#game-content #background, #game-content #theme, #game-content #skin")||document.querySelector("#background,#theme,#skin");
     if(!anchor||!groups.length)return;
+    const cloud=window.MSHCloud;
+    cloud.registerEquipment(game,Object.fromEntries(groups.map(g=>[g.kind,data[g.kind]?.selected])));
     const panel=document.createElement("details");panel.className="msh-skins";
     const summary=document.createElement("summary");summary.textContent="Choose Skins";panel.append(summary);
     const tabs=document.createElement("div");tabs.className="msh-skin-tabs";
@@ -152,7 +154,7 @@
     function sync(g){
       const el=g.legacy&&document.getElementById(g.legacy);
       const it=g.items[state(g).selected];
-      if(el){el.value=it.value??g.items[0].value;el.dispatchEvent(new Event("change"));}
+      if(el){const value=it.value??g.items[0].value;if(el.value!==value){el.value=value;el.dispatchEvent(new Event("change"));}}
     }
     function render(){
       tabs.replaceChildren();grid.replaceChildren();
@@ -174,16 +176,18 @@
         const status=document.createElement("small");status.textContent=d.selected===i?"Equipped":d.unlocked.includes(i)?"Equip":"🔒 Unlock";
         b.append(pic,title,status);b.onclick=async()=>{
           b.disabled=true;
+          const uid=cloud.snapshot().user?.uid;
           try {
-            if(!window.MSHCloud.isOwned(game,g.kind,i)) await window.MSHCloud.unlock(game,g.kind,i);
-            data[g.kind]={...data[g.kind],selected:i};save();sync(g);render();
-          } catch(e){ alert("Unable to unlock: "+e.message);b.disabled=false; }
+            if(!cloud.isOwned(game,g.kind,i)) await cloud.unlock(game,g.kind,i);
+            if(!uid||cloud.snapshot().user?.uid!==uid)throw new Error("Account changed.");
+            await cloud.equipSkin(game,g.kind,i);sync(g);render();
+          } catch(e){ alert("Unable to choose skin: "+e.message);b.disabled=false; }
         };grid.append(b);
       });
     }
     groups.forEach(sync);render();
     window.MSHCloud.subscribe(()=>{groups.forEach(sync);render();});
-    if(game==="doodle-jump")document.getElementById("reset-settings")?.addEventListener("click",()=>{const g=groups.find(x=>x.kind==="background");data.background={...data.background,selected:0};save();render();});
+    if(game==="doodle-jump")document.getElementById("reset-settings")?.addEventListener("click",async()=>{try{await cloud.equipSkin(game,"background",0);render();}catch(e){alert("Unable to synchronize background reset: "+e.message);}});
   }
   window.MSHCosmetics={catalog,selected,legacyValue,light,prepare,mount,bird,pipe,ball,hoop,character,background,colors};
 })();

@@ -186,13 +186,15 @@
     runMode + '.' + k;
   const cloud = window.MSHCloud;
   const scoreKey = () => 'no-spike-touch-' + runMode;
+  let scoreRunOwner = cloud.snapshot().user?.uid;
+  let scoreRunId = cloud.newRunId();
+  const refreshRecent = cloud.mountRecentScores(scoreKey);
   cloud.watchBestScores(() => { $('#best').textContent = Math.max(score, cloud.bestScore(scoreKey())); });
 
   function ui() {
     $('#score').textContent = score;
 
-    $('#recent').textContent =
-      get(rec('recent'), 0);
+    refreshRecent();
 
     $('#best').textContent =
       Math.max(
@@ -214,8 +216,11 @@
   function save() {
     set(rec('recent'), score);
 
-    cloud.recordBestScore(scoreKey(), score);
-    void cloud.flushBestScores();
+    if (scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid) {
+      cloud.recordBestScore(scoreKey(), score);
+      cloud.recordRecentScore(scoreKey(), score, scoreRunOwner, scoreRunId);
+      void cloud.flushBestScores();
+    }
   }
 
   // POLYGON RENDERER
@@ -480,6 +485,8 @@
   // RESET GAME
 
   function reset() {
+    scoreRunOwner = cloud.snapshot().user?.uid;
+    scoreRunId = cloud.newRunId();
     state = 'ready';
     runMode = mode.value;
 

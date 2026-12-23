@@ -244,10 +244,86 @@
     set("sound", e.target.checked);
   });
 
-  let best = Math.max(
-    0,
-    Number(get("best", "0")) || 0
-  );
+  // Account-owned cloud best score, with a per-account local backup.
+  // The Premium gate loads this script only after cloud initialization.
+  const cloud = window.MSHCloud;
+  const scoreKey = "flappy-dunk";
+  const scoreAccount = cloud.snapshot().user?.uid;
+  const accountBestKey = "best.account." + scoreAccount;
+  let scoreRunOwner = null;
+  let scoreRunId = cloud.newRunId();
+
+  function validBest(value) {
+    const n = Number(value);
+    return Number.isSafeInteger(n) && n >= 0 ? n : 0;
+  }
+
+  function sameScoreAccount() {
+    const account = cloud.snapshot();
+    return Boolean(scoreAccount &&
+      account.user?.uid === scoreAccount && account.ready);
+  }
+
+  function localAccountBest() {
+    return validBest(get(accountBestKey, "0"));
+  }
+
+  function rememberBest(value) {
+    if (!sameScoreAccount()) return;
+    set(accountBestKey, Math.max(localAccountBest(), validBest(value)));
+  }
+
+  let best = Math.max(cloud.bestScore(scoreKey), localAccountBest());
+
+  // The old browser-only score has no account owner. Ask before migrating
+  // it, so another person's high score cannot silently enter this account.
+  const legacyBest = validBest(get("best", "0"));
+  const legacyOwner = get("best.legacyOwner", "");
+  if (sameScoreAccount() && legacyBest > best &&
+      (!legacyOwner || legacyOwner === scoreAccount)) {
+    if (legacyOwner === scoreAccount || window.confirm(
+      "Import your previous Flappy Dunk best score of " + legacyBest +
+      " into your currently signed-in Music Session Hub account?"
+    )) {
+      if (sameScoreAccount()) {
+        rememberBest(legacyBest);
+        set("best.legacyOwner", scoreAccount);
+        best = Math.max(best, legacyBest);
+      }
+    }
+  }
+
+  cloud.watchBestScores(scores => {
+    if (!sameScoreAccount()) return;
+    best = Math.max(best, validBest(scores[scoreKey]), localAccountBest());
+    rememberBest(best);
+    $("#best").textContent = best;
+  });
+
+  function submitBest(value) {
+    if (!sameScoreAccount() || scoreRunOwner !== scoreAccount) return;
+    best = Math.max(best, validBest(value), localAccountBest(),
+      cloud.bestScore(scoreKey));
+    rememberBest(best);
+    cloud.recordBestScore(scoreKey, best);
+    $("#best").textContent = best;
+  }
+
+  // Retry a locally saved record on initial load or reconnection.
+  // Firestore's existing transaction keeps the maximum across devices.
+  let wasConnected = false;
+  cloud.subscribe(account => {
+    const connected = sameScoreAccount() && account.connected;
+    if (connected && !wasConnected) {
+      wasConnected = true;
+      if (best > cloud.bestScore(scoreKey)) {
+        cloud.recordBestScore(scoreKey, best);
+        void cloud.flushBestScores();
+      }
+    } else if (!connected) {
+      wasConnected = false;
+    }
+  });
 
   const recentSaved = get("recent", "");
 
@@ -283,10 +359,7 @@
     }
   }
 
-  if ($("#recent")) {
-    $("#recent").textContent =
-      recent === null ? "—" : recent;
-  }
+  cloud.mountRecentScores(scoreKey);
 
   // ==================================================
   // MATTER.JS PHYSICS ENGINE
@@ -778,6 +851,8 @@
   // ==================================================
 
   function reset() {
+    scoreRunOwner = sameScoreAccount() ? scoreAccount : null;
+    scoreRunId = cloud.newRunId();
     state = "ready";
 
     ball = {
@@ -1065,14 +1140,18 @@
       rigidBall.torque = 0;
     }
 
+    // Save and flush the final record, even if no new record was set here.
+    submitBest(score);
+    if (sameScoreAccount() && scoreRunOwner === scoreAccount) {
+      cloud.recordRecentScore(scoreKey, score, scoreRunOwner, scoreRunId);
+      void cloud.flushBestScores();
+    }
+
     recent = score;
 
     set("recent", recent);
     set("run", "");
 
-    if ($("#recent")) {
-      $("#recent").textContent = recent;
-    }
 
     console.info(
       "[Flappy Dunk] Game Over:",
@@ -1729,12 +1808,9 @@
 
     $("#score").textContent = score;
 
-    if (score > best) {
-      best = score;
-
-      set("best", best);
-
-      $("#best").textContent = best;
+    if (score > best && sameScoreAccount() &&
+        scoreRunOwner === scoreAccount) {
+      submitBest(score);
 
       if (!newBestPlayed && score > 5) {
         sound("newBestScore");
@@ -2809,6 +2885,8 @@
 
       JSON.stringify({
         version: "5.0",
+        cloudScoreOwner: scoreRunOwner,
+        cloudScoreRunId: scoreRunId,
 
         ball,
         hoops,
@@ -2864,6 +2942,14 @@
       Array.isArray(saved.hoops) &&
       saved.hoops.length
     ) {
+      // Older saves can still be resumed locally, but only a run with a
+      // verified account owner may contribute to that account's record.
+      scoreRunOwner =
+        saved.cloudScoreOwner === scoreAccount && sameScoreAccount()
+          ? scoreAccount
+          : null;
+      scoreRunId = /^[0-9a-f]{32}$/.test(saved.cloudScoreRunId || "") ? saved.cloudScoreRunId : cloud.newRunId();
+
       ball = {
         x: 90,
         y: 245,

@@ -156,9 +156,11 @@
   const cloud = window.MSHCloud, scoreKey = "doodle-jump";
   let best = cloud.bestScore(scoreKey);
   let scoreRunOwner = cloud.snapshot().user?.uid;
+  let scoreRunId = cloud.newRunId();
   cloud.watchBestScores(scores => { best = scores[scoreKey]; el('best').textContent = best; });
 
   let recent = storage.get(KEY.recent, null);
+  const refreshRecent = cloud.mountRecentScores(scoreKey);
 
   // ==================================================
   // IMAGE ASSETS
@@ -336,8 +338,7 @@
     el('score').textContent = score;
     el('best').textContent = best;
 
-    el('recent').textContent =
-      recent == null ? '—' : recent;
+    refreshRecent();
   }
 
   function refreshSettings() {
@@ -629,6 +630,7 @@
 
   function resetWorld() {
     scoreRunOwner = cloud.snapshot().user?.uid;
+    scoreRunId = cloud.newRunId();
     stopFlightAudio();
 
     mode = 'ready';
@@ -688,6 +690,7 @@
       version: 6,
       score,
       cloudScoreOwner: scoreRunOwner || null,
+      cloudScoreRunId: scoreRunId,
       player,
       platforms,
       cameraY,
@@ -727,6 +730,7 @@
     );
 
     scoreRunOwner = saved.cloudScoreOwner === cloud.snapshot().user?.uid ? saved.cloudScoreOwner : null;
+    scoreRunId = /^[0-9a-f]{32}$/.test(saved.cloudScoreRunId || "") ? saved.cloudScoreRunId : cloud.newRunId();
 
     player = saved.player;
     platforms = saved.platforms;
@@ -845,7 +849,10 @@
     const eligible = scoreRunOwner && scoreRunOwner === cloud.snapshot().user?.uid;
     const isRecord = eligible && score > recordAtStart && score > 0;
 
-    if (eligible) best = cloud.recordBestScore(scoreKey, score);
+    if (eligible) {
+      best = cloud.recordBestScore(scoreKey, score);
+      cloud.recordRecentScore(scoreKey, score, scoreRunOwner, scoreRunId);
+    }
     void cloud.flushBestScores();
 
     refreshScore();
